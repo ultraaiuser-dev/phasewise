@@ -1,0 +1,113 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  min-width: 320px;
+  max-width: 100%;
+  overscroll-behavior: none;
+}
+body {
+  font-family: "Outfit", sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+}
+button,
+input,
+select {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+[role="button"],
+summary {
+  touch-action: manipulation;
+}
+button {
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled="true"] {
+  opacity: 0.5;
+}
+button:disabled {
+  cursor: default;
+}
+body.card-dragging {
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+.game-table button,
+.builder-sheet button,
+.settings-dialog button,
+.layout-selector button {
+  background: var(--surface2);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.game-table button:hover,
+.layout-selector button:hover {
+  border-color: var(--accent);
+}
+.game-table .primary,
+.builder-sheet .primary,
+.layout-selector button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 800;
+}
+.layout-selector {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.layout-selector legend,
+.theme-selector {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.layout-selector > div {
+  display: flex;
+  gap: 5px;
+  margin: 5px 0;
+}
+.layout-selector button {
+  flex: 1;
+}
+.theme-selector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.theme-selector select {
+  background: var(--surface2);
+  color: var(--ink);
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  min-height: 44px;
+}
+.wild-preview {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}

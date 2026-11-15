@@ -11,7 +11,7 @@ await page.getByRole("button", { name: /How to Play/ }).click();
 await page.waitForTimeout(120);
 console.log("Deal flights", await page.getByTestId("card-travel").count());
 await page.screenshot({
-  path: "docs/screenshots/animation-deal.png",
+  path: "outputs/screenshots/animation-deal.png",
   animations: "allow",
 });
 await page.waitForTimeout(2300);
@@ -23,7 +23,7 @@ await page.getByTestId("draw-deck").click();
 await page.waitForTimeout(100);
 console.log("Draw flights", await page.getByTestId("card-travel").count());
 await page.screenshot({
-  path: "docs/screenshots/animation-draw.png",
+  path: "outputs/screenshots/animation-draw.png",
   animations: "allow",
 });
 await page.getByRole("button", { name: "Close tutorial" }).click();
@@ -41,7 +41,7 @@ await page.getByTestId("discard-selected").click();
 await page.waitForTimeout(90);
 console.log("Discard flights", await page.getByTestId("card-travel").count());
 await page.screenshot({
-  path: "docs/screenshots/animation-discard.png",
+  path: "outputs/screenshots/animation-discard.png",
   animations: "allow",
 });
 await browser.close();

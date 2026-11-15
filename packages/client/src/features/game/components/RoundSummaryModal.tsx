@@ -1,7 +1,7 @@
 import { ScoreTally } from "./ScoreTally.js";
 import React from "react";
-import { useGameStore } from "../stores/gameStore.js";
-import { CardView } from "./CardView.js";
+import { useGameStore } from "../../../stores/gameStore.js";
+import { CardView } from "../../../components/CardView.js";
 import { Trophy, ArrowRight, RotateCcw, Crown, Play } from "lucide-react";
 import {
   applyAction,
@@ -10,8 +10,14 @@ import {
 } from "@phasewise/shared";
 
 export const RoundSummaryModal: React.FC = () => {
-  const { gameState, playerId, mode, practiceFullState, socket } =
-    useGameStore();
+  const {
+    gameState,
+    playerId,
+    mode,
+    practiceFullState,
+    submitAction,
+    pendingAction,
+  } = useGameStore();
 
   if (
     !gameState ||
@@ -48,7 +54,7 @@ export const RoundSummaryModal: React.FC = () => {
     }
 
     // Online game: host advances the finished round.
-    socket?.emit("START_NEXT_ROUND");
+    submitAction({ type: "START_NEXT_ROUND" });
   };
 
   return (
@@ -58,18 +64,18 @@ export const RoundSummaryModal: React.FC = () => {
       aria-labelledby="round-summary-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
     >
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-100 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-2xl pw-surface border pw-border rounded-3xl shadow-2xl p-6 sm:p-8 pw-ink max-h-[90vh] overflow-y-auto">
         <div className="text-center mb-6">
           <div className="inline-flex items-center justify-center w-14 h-14 bg-amber-500/20 rounded-full border border-amber-500/30 text-amber-400 mb-3">
             <Trophy className="w-8 h-8" />
           </div>
           <h2
             id="round-summary-title"
-            className="text-2xl sm:text-3xl font-black text-slate-100"
+            className="text-2xl sm:text-3xl font-black pw-ink"
           >
             Round {summary.roundNumber} Complete!
           </h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm pw-muted mt-1">
             <span className="font-bold text-amber-400">
               {summary.outPlayerName}
             </span>{" "}
@@ -87,12 +93,12 @@ export const RoundSummaryModal: React.FC = () => {
                 className={`p-4 rounded-2xl border transition ${
                   isMe
                     ? "bg-amber-500/10 border-amber-500/30"
-                    : "bg-slate-800/60 border-slate-700/60"
+                    : "pw-raised pw-border"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-base text-slate-100">
+                    <span className="font-bold text-base pw-ink">
                       {scoreItem.playerName}{" "}
                       {isMe && (
                         <span className="text-amber-400 text-xs font-mono">
@@ -107,7 +113,7 @@ export const RoundSummaryModal: React.FC = () => {
                         {scoreItem.nextPhase}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300 font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full pw-raised pw-muted font-medium">
                         <RotateCcw className="w-3 h-3" /> Repeating Phase{" "}
                         {scoreItem.phase}
                       </span>
@@ -115,7 +121,7 @@ export const RoundSummaryModal: React.FC = () => {
                   </div>
 
                   <div className="text-right">
-                    <span className="text-xs text-slate-400 mr-2">
+                    <span className="text-xs pw-muted mr-2">
                       Round: +{scoreItem.roundScore}
                     </span>
                     <span className="font-mono text-base font-bold text-emerald-400">
@@ -131,8 +137,8 @@ export const RoundSummaryModal: React.FC = () => {
 
                 {/* Remaining cards in hand */}
                 {scoreItem.handRemaining.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-700/50">
-                    <span className="text-xs text-slate-400 mr-1">
+                  <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t pw-border">
+                    <span className="text-xs pw-muted mr-1">
                       Remaining in hand:
                     </span>
                     {scoreItem.handRemaining.map((card, cIdx) => (
@@ -150,8 +156,8 @@ export const RoundSummaryModal: React.FC = () => {
         </div>
 
         {/* Footer Next Round Button */}
-        <div className="flex items-center justify-between pt-4 border-t border-slate-800">
-          <div className="text-xs text-slate-400">
+        <div className="flex items-center justify-between pt-4 border-t pw-border">
+          <div className="text-xs pw-muted">
             {isHost
               ? "You are the host. Click below to start the next round."
               : "Waiting for host to start next round..."}
@@ -159,6 +165,7 @@ export const RoundSummaryModal: React.FC = () => {
 
           {(isHost || mode === "practice") && (
             <button
+              disabled={!!pendingAction}
               onClick={handleNextRound}
               className="flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl shadow-lg transition"
             >

@@ -1,19 +1,44 @@
-import { preferences } from '../stores/preferences.js';
-import React, { useState } from 'react';
-import { useGameStore } from '../stores/gameStore.js';
-import { GAME_TITLE } from '@phasewise/shared';
-import { Play, Users, Bot, BookOpen, Sparkles, HelpCircle, ArrowRight } from 'lucide-react';
+import {
+  LayoutSelector,
+  ThemeSelector,
+} from "../features/settings/PresentationControls.js";
+import { preferences } from "../stores/preferences.js";
+import React, { useState } from "react";
+import { useGameStore } from "../stores/gameStore.js";
+import { GAME_TITLE } from "@phasewise/shared";
+import {
+  Play,
+  Users,
+  Bot,
+  BookOpen,
+  Sparkles,
+  HelpCircle,
+  ArrowRight,
+} from "lucide-react";
 
 interface LandingPageProps {
   onOpenTutorial: () => void;
   onOpenRules: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpenRules }) => {
-  const { createOnlineRoom, joinOnlineRoom, startPracticeGame, connecting, connectionError } = useGameStore();
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onOpenTutorial,
+  onOpenRules,
+}) => {
+  const {
+    createOnlineRoom,
+    joinOnlineRoom,
+    startPracticeGame,
+    connecting: socketConnecting,
+    roomRequestPending,
+    connectionError,
+  } = useGameStore();
+  const connecting = socketConnecting || roomRequestPending;
 
-  const [playerName, setPlayerName] = useState(preferences.get('pw_player_name') || '');
-  const [joinCode, setJoinCode] = useState('');
+  const [playerName, setPlayerName] = useState(
+    preferences.get("pw_player_name") || "",
+  );
+  const [joinCode, setJoinCode] = useState("");
   const [showJoinInput, setShowJoinInput] = useState(false);
   const [showPracticeConfig, setShowPracticeConfig] = useState(false);
   const [practiceBots, setPracticeBots] = useState(2);
@@ -22,35 +47,35 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
 
   const handleCreate = async () => {
     if (!playerName.trim()) {
-      setErrorMsg('Please enter your name.');
+      setErrorMsg("Please enter your name.");
       return;
     }
     setErrorMsg(null);
     const res = await createOnlineRoom(playerName.trim());
     if (!res.success) {
-      setErrorMsg(res.error || 'Failed to create room.');
+      setErrorMsg(res.error || "Failed to create room.");
     }
   };
 
   const handleJoin = async () => {
     if (!playerName.trim()) {
-      setErrorMsg('Please enter your name.');
+      setErrorMsg("Please enter your name.");
       return;
     }
     if (!joinCode.trim()) {
-      setErrorMsg('Please enter the 5-character room code.');
+      setErrorMsg("Please enter the 5-character room code.");
       return;
     }
     setErrorMsg(null);
     const res = await joinOnlineRoom(joinCode.trim(), playerName.trim());
     if (!res.success) {
-      setErrorMsg(res.error || 'Failed to join room.');
+      setErrorMsg(res.error || "Failed to join room.");
     }
   };
 
   const handlePracticeStart = () => {
-    const name = playerName.trim() || 'You';
-    preferences.set('pw_player_name', name);
+    const name = playerName.trim() || "You";
+    preferences.set("pw_player_name", name);
     startPracticeGame(name, practiceBots, practiceShortGame);
   };
 
@@ -62,13 +87,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
           <div className="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center font-black text-slate-950 font-mono shadow-md">
             PW
           </div>
-          <span className="font-bold text-lg text-slate-200 tracking-tight">{GAME_TITLE}</span>
+          <span className="font-bold text-lg pw-ink tracking-tight">
+            {GAME_TITLE}
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={onOpenRules}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl pw-raised hover:pw-raised pw-muted border pw-border transition"
           >
             <HelpCircle className="w-4 h-4 text-amber-400" /> Rules
           </button>
@@ -87,15 +114,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
           <h1 className="text-4xl sm:text-5xl font-black text-amber-400 tracking-tight drop-shadow-md mb-2">
             {GAME_TITLE}
           </h1>
-          <p className="text-sm sm:text-base text-slate-300 max-w-xs mx-auto leading-relaxed">
-            Multiplayer rummy-style 10 phases game. Play instantly in browser with friends or learn with bots!
+          <p className="text-sm sm:text-base pw-muted max-w-xs mx-auto leading-relaxed">
+            Multiplayer rummy-style 10 phases game. Play instantly in browser
+            with friends or learn with bots!
           </p>
         </div>
 
         {/* Input Card */}
-        <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className="pw-surface backdrop-blur-md border pw-border rounded-3xl p-6 shadow-2xl space-y-4">
+          <LayoutSelector />
+          <ThemeSelector />
           <div>
-            <label htmlFor="player-name-input" className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            <label
+              htmlFor="player-name-input"
+              className="block text-xs font-bold uppercase tracking-wider pw-muted mb-1.5"
+            >
               Your Name
             </label>
             <input
@@ -104,8 +137,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
               maxLength={16}
               placeholder="e.g. Alex"
               value={playerName}
-              onChange={e => setPlayerName(e.target.value)}
-              className="w-full px-4 py-3 bg-slate-950/80 border border-slate-700 rounded-xl text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm font-semibold transition"
+              onChange={(e) => setPlayerName(e.target.value)}
+              className="w-full px-4 py-3 pw-canvas border pw-border rounded-xl pw-ink placeholder:pw-muted focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm font-semibold transition"
             />
           </div>
 
@@ -123,13 +156,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
               className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black rounded-xl text-sm sm:text-base shadow-xl transition flex items-center justify-center gap-2"
             >
               <Users className="w-5 h-5" />
-              {connecting ? 'Creating Room...' : 'Create Multiplayer Room'}
+              {connecting ? "Creating Room..." : "Create Multiplayer Room"}
             </button>
 
             {!showJoinInput ? (
               <button
                 onClick={() => setShowJoinInput(true)}
-                className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-sm border border-slate-700 transition"
+                className="w-full py-3 pw-raised hover:pw-raised pw-ink font-bold rounded-xl text-sm border pw-border transition"
               >
                 Join with Room Code
               </button>
@@ -140,13 +173,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
                   maxLength={5}
                   placeholder="5-letter code"
                   value={joinCode}
-                  onChange={e => setJoinCode(e.target.value.toUpperCase())}
-                  className="flex-1 px-4 py-3 bg-slate-950/80 border border-slate-700 rounded-xl text-slate-100 uppercase font-mono tracking-widest placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm font-bold text-center"
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  className="flex-1 px-4 py-3 pw-canvas border pw-border rounded-xl pw-ink uppercase font-mono tracking-widest placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:pw-muted focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm font-bold text-center"
                 />
                 <button
                   onClick={handleJoin}
                   disabled={connecting}
-                  className="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold rounded-xl text-sm border border-slate-700 transition flex items-center gap-1"
+                  className="px-5 py-3 pw-raised hover:pw-raised text-amber-400 font-bold rounded-xl text-sm border pw-border transition flex items-center gap-1"
                 >
                   Join <ArrowRight className="w-4 h-4" />
                 </button>
@@ -156,30 +189,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
 
           {/* Divider */}
           <div className="relative flex py-2 items-center">
-            <div className="flex-grow border-t border-slate-800"></div>
-            <span className="flex-shrink mx-3 text-xs text-slate-500 font-mono">OR</span>
-            <div className="flex-grow border-t border-slate-800"></div>
+            <div className="flex-grow border-t pw-border"></div>
+            <span className="flex-shrink mx-3 text-xs pw-muted font-mono">
+              OR
+            </span>
+            <div className="flex-grow border-t pw-border"></div>
           </div>
 
           {/* Practice vs Bots */}
           {!showPracticeConfig ? (
             <button
               onClick={() => setShowPracticeConfig(true)}
-              className="w-full py-3 bg-slate-800/60 hover:bg-slate-800 text-emerald-400 font-bold rounded-xl text-sm border border-emerald-500/20 transition flex items-center justify-center gap-2"
+              className="w-full py-3 pw-raised hover:pw-raised text-emerald-400 font-bold rounded-xl text-sm border border-emerald-500/20 transition flex items-center justify-center gap-2"
             >
               <Bot className="w-4 h-4" /> Practice vs Bots (Offline)
             </button>
           ) : (
-            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 space-y-3">
+            <div className="pw-canvas p-3.5 rounded-2xl border pw-border space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-semibold">Number of Bots:</span>
+                <span className="pw-muted font-semibold">Number of Bots:</span>
                 <div className="flex items-center gap-1">
-                  {[1, 2, 3, 5].map(cnt => (
+                  {[1, 2, 3, 5].map((cnt) => (
                     <button
                       key={cnt}
                       onClick={() => setPracticeBots(cnt)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition ${
-                        practiceBots === cnt ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        practiceBots === cnt
+                          ? "bg-emerald-500 text-slate-950"
+                          : "pw-raised pw-muted hover:pw-raised"
                       }`}
                     >
                       {cnt}
@@ -189,11 +226,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
               </div>
 
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-semibold">Short Game (5 Phases):</span>
+                <span className="pw-muted font-semibold">
+                  Short Game (5 Phases):
+                </span>
                 <input
                   type="checkbox"
                   checked={practiceShortGame}
-                  onChange={e => setPracticeShortGame(e.target.checked)}
+                  onChange={(e) => setPracticeShortGame(e.target.checked)}
                   className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
                 />
               </div>
@@ -210,10 +249,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenTutorial, onOpen
       </div>
 
       {/* Footer */}
-      <div className="text-center text-xs text-slate-500 space-y-1">
-        <div>Open source multiplayer card game. No accounts, no installs, no tracking.</div>
-        <div className="text-[11px] text-slate-600">
-          Rules based on a well-known rummy-style card game. Not affiliated with Mattel.
+      <div className="text-center text-xs pw-muted space-y-1">
+        <div>
+          Open source multiplayer card game. No accounts, no installs, no
+          tracking.
+        </div>
+        <div className="text-[11px] pw-muted">
+          Rules based on a well-known rummy-style card game. Not affiliated with
+          Mattel.
         </div>
       </div>
     </div>

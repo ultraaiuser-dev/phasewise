@@ -70,7 +70,7 @@ try {
       top: document
         .querySelector("[data-anchor=discard] [data-card-id]")
         ?.getAttribute("data-card-id"),
-      melds: [...document.querySelectorAll(".table-melds .meld-group")].map(
+      melds: [...document.querySelectorAll(".owner-meld-list .meld-group")].map(
         (e) => ({
           id: e.getAttribute("data-testid").slice(5),
           label: e.querySelector(".meld-label")?.textContent,
@@ -88,7 +88,7 @@ try {
         return {
           piles: q(".piles"),
           footer: q(".player-area"),
-          melds: q(".table-melds"),
+          melds: q(".owner-meld-list"),
           width: document.documentElement.scrollWidth,
           height: document.documentElement.scrollHeight,
         };
@@ -103,7 +103,7 @@ try {
       )
         throw new Error(JSON.stringify(geometry));
       await fs.writeFile(
-        "docs/screenshots/crowded-geometry.json",
+        "outputs/screenshots/crowded-geometry.json",
         JSON.stringify(geometry, null, 2),
       );
       break;
@@ -162,9 +162,8 @@ try {
           await skip.getByRole("button", { name: /Skip Bot 1 / }).click();
       } else {
         await page
-          .locator(".table-melds")
+          .locator(".owner-meld-list")
           .getByTestId(`meld-${action.meldId}`)
-          .getByRole("button")
           .click();
         const picker = page.getByTestId("hit-end-picker");
         if (await picker.count())
@@ -183,8 +182,8 @@ try {
   }
   await page.screenshot({
     path: crowded
-      ? "docs/screenshots/360x640-6p-with-melds.png"
-      : "docs/screenshots/full-practice-finish.png",
+      ? "outputs/screenshots/360x640-6p-with-melds.png"
+      : "outputs/screenshots/full-practice-finish.png",
   });
   const headings = await page.getByRole("heading").allTextContents();
   console.log(
@@ -193,8 +192,8 @@ try {
   );
   await fs.writeFile(
     crowded
-      ? "docs/screenshots/crowded-verification.json"
-      : "docs/screenshots/practice-verification.json",
+      ? "outputs/screenshots/crowded-verification.json"
+      : "outputs/screenshots/practice-verification.json",
     JSON.stringify({ actions, rounds, errors, headings }, null, 2),
   );
 } catch (e) {

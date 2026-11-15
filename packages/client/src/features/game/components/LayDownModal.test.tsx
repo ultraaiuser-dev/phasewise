@@ -3,7 +3,7 @@ import React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createTutorialState, projectStateForPlayer } from "@phasewise/shared";
-import { useGameStore } from "../stores/gameStore.js";
+import { useGameStore } from "../../../stores/gameStore.js";
 import { LayDownModal } from "./LayDownModal.js";
 beforeEach(() => {
   const state = projectStateForPlayer(createTutorialState(), "human-1");

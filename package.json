@@ -14,7 +14,7 @@
     "dev:server": "npm run dev -w packages/server",
     "dev:client": "npm run dev -w packages/client",
     "build": "npm run build -w packages/shared && npm run build -w packages/server && npm run build -w packages/client",
-    "build:site": "npm run build -w packages/client && node scripts/prepare-site.mjs",
+    "build:site": "npm run build -w packages/shared && npm run build -w packages/client && node scripts/prepare-site.mjs",
     "start": "node packages/server/dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -24,7 +24,8 @@
     "lint": "eslint packages/*/src/**/*.{ts,tsx}",
     "lint:fix": "eslint packages/*/src/**/*.{ts,tsx} --fix",
     "format": "prettier --write \"packages/**/*.{ts,tsx,css,json,md}\"",
-    "pretest:e2e": "npm run build"
+    "pretest:e2e": "node scripts/build-selfhost.mjs",
+    "build:selfhost": "node scripts/build-selfhost.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

@@ -8,10 +8,10 @@ import {
   validateRun,
   validateSet,
 } from "@phasewise/shared";
-import { useGameStore } from "../stores/gameStore.js";
+import { useGameStore } from "../../../stores/gameStore.js";
 import { Hand } from "./Hand.js";
-import { CardView } from "./CardView.js";
-import { DropZone } from "./DropZone.js";
+import { CardView } from "../../../components/CardView.js";
+import { DropZone } from "../../../components/DropZone.js";
 
 export const LayDownModal = () => {
   const store = useGameStore();
@@ -196,7 +196,7 @@ export const LayDownModal = () => {
         <button
           className="primary"
           data-testid="confirm-lay-down"
-          disabled={!valid}
+          disabled={!valid || !!store.pendingAction}
           onClick={() =>
             store.layDownPhase(
               slots.map((cards, i) => ({

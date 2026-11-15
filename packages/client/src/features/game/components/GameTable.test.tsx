@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { createTutorialState, projectStateForPlayer } from "@phasewise/shared";
-import { useGameStore } from "../stores/gameStore.js";
+import { useGameStore } from "../../../stores/gameStore.js";
 import { GameTable } from "./GameTable.js";
 
 it("keeps rendering the table when a player advances past the final phase", async () => {

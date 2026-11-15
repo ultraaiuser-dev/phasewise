@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { io, Socket } from "socket.io-client";
 import {
   applyAction,
+  ClientAction,
+  HitOption,
   CardColor,
   ProposedMeld,
   EmojiReaction,
@@ -15,6 +17,12 @@ import {
   ServerToClientEvents,
   startRound,
 } from "@phasewise/shared";
+import {
+  PendingAction,
+  isActionSettled,
+  acceptedAction,
+  newActionId,
+} from "./actionTransport.js";
 import { preferences } from "./preferences.js";
 import { reconcileInteraction } from "./interaction.js";
 import { createTutorialState } from "@phasewise/shared";
@@ -22,7 +30,9 @@ import { soundManager } from "../audio/soundManager.js";
 
 export type GameMode =
   "landing" | "lobby" | "playing" | "practice" | "tutorial";
-export type AppTheme = "dark" | "light" | "high-contrast";
+export type AppTheme =
+  "dark" | "light" | "high-contrast" | "modern" | "playful";
+export type LayoutPreference = "auto" | "table" | "compact";
 
 interface GameStore {
   // Mode & Connection
@@ -30,6 +40,7 @@ interface GameStore {
   socket: Socket<ServerToClientEvents, ClientToServerEvents> | null;
   connected: boolean;
   connecting: boolean;
+  roomRequestPending: boolean;
   connectionError: string | null;
 
   // Session
@@ -44,6 +55,10 @@ interface GameStore {
 
   // UI Settings (persisted in localStorage)
   theme: AppTheme;
+  layoutPreference: LayoutPreference;
+  setLayoutPreference: (layout: LayoutPreference) => void;
+  pendingAction: PendingAction | null;
+  submitAction: (action: ClientAction) => void;
   assistMode: boolean;
   soundEnabled: boolean;
   motionEnabled: boolean;
@@ -112,6 +127,7 @@ interface GameStore {
     cardId: string,
     val?: number,
     col?: CardColor,
+    option?: HitOption,
   ) => void;
   discardCard: (cardId: string, skipTargetId?: string) => void;
   sendReaction: (emoji: EmojiReaction) => void;
@@ -132,6 +148,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   socket: null,
   connected: false,
   connecting: false,
+  roomRequestPending: false,
   connectionError: null,
 
   roomId: preferences.get("pw_room_id") || "",
@@ -142,7 +159,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
   gameState: null,
   practiceFullState: null,
 
-  theme: ["dark", "light", "high-contrast"].includes(
+  pendingAction: null,
+  submitAction: (action) => performLocalOrEmit(action),
+  layoutPreference: ["auto", "table", "compact"].includes(
+    preferences.get("pw_layout"),
+  )
+    ? (preferences.get("pw_layout") as LayoutPreference)
+    : "auto",
+  setLayoutPreference: (layoutPreference) => {
+    preferences.set("pw_layout", layoutPreference);
+    set({ layoutPreference });
+  },
+  theme: ["dark", "light", "high-contrast", "modern", "playful"].includes(
     preferences.get("pw_theme"),
   )
     ? (preferences.get("pw_theme") as AppTheme)
@@ -165,6 +193,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setTourStep: (tourStep) => set({ tourStep }),
   startTutorial: () => {
     cancelBotTimer();
+    clearTimeout(actionTimer);
+    set({ pendingAction: null });
     get().socket?.disconnect();
     set({ socket: null, connected: false });
     const state = createTutorialState();
@@ -190,6 +220,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
   receiveState: (state) => {
     const prev = get().gameState;
+    if (
+      get().mode !== "practice" &&
+      prev?.roomId === state.roomId &&
+      state.version < prev.version
+    )
+      return;
+    const pending = get().pendingAction;
+    if (
+      pending &&
+      (pending.resynchronizing || isActionSettled(pending, state.version))
+    ) {
+      clearTimeout(actionTimer);
+      set({ pendingAction: null });
+    }
     const interaction = reconcileInteraction(
       prev,
       state,
@@ -229,12 +273,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   setTheme: (theme) => {
     preferences.set("pw_theme", theme);
-    document.documentElement.className =
-      theme === "high-contrast"
-        ? "high-contrast"
-        : theme === "light"
-          ? "light"
-          : "dark";
+    document.documentElement.className = theme;
     set({ theme });
   },
 
@@ -338,7 +377,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
 
     socket.on("disconnect", () => {
-      set({ connected: false });
+      clearTimeout(actionTimer);
+      set({ connected: false, pendingAction: null });
     });
 
     socket.on("INIT_SESSION", ({ roomId, playerId, sessionToken }) => {
@@ -373,6 +413,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   createOnlineRoom: async (playerName: string) => {
+    if (get().roomRequestPending)
+      return {
+        success: false,
+        error: "A room request is already in progress.",
+      };
+    set({ roomRequestPending: true });
     get().initSocket();
     preferences.set("pw_player_name", playerName);
     set({ playerName, connecting: true });
@@ -412,43 +458,48 @@ export const useGameStore = create<GameStore>((set, get) => ({
         success: false,
         error: err instanceof Error ? err.message : String(err),
       };
+    } finally {
+      set({ roomRequestPending: false });
     }
   },
 
   joinOnlineRoom: async (roomId: string, playerName: string) => {
+    if (get().roomRequestPending)
+      return {
+        success: false,
+        error: "A room request is already in progress.",
+      };
+    set({ roomRequestPending: true });
     get().initSocket();
     const cleanRoom = roomId.trim().toUpperCase();
     preferences.set("pw_player_name", playerName);
     preferences.set("pw_room_id", cleanRoom);
     set({ roomId: cleanRoom, playerName, connecting: true });
 
-    return new Promise((resolve) => {
-      get().socket?.emit(
-        "JOIN_ROOM",
-        {
-          roomId: cleanRoom,
-          playerName,
-          sessionToken: get().sessionToken || undefined,
-        },
-        (res) => {
-          set({ connecting: false });
-          if (res.success) {
-            resolve({ success: true });
-          } else {
-            resolve({ success: false, error: res.error });
-          }
-        },
-      );
-    });
+    try {
+      const socket = get().socket;
+      if (!socket) throw new Error("No connection");
+      const result = await socket.timeout(20000).emitWithAck("JOIN_ROOM", {
+        roomId: cleanRoom, playerName, sessionToken: get().sessionToken || undefined,
+      });
+      return result.success ? { success: true } : { success: false, error: result.error };
+    } catch {
+      return { success: false, error: "The server is still connecting. Try joining again." };
+    } finally {
+      set({ connecting: false, roomRequestPending: false });
+    }
   },
 
   leaveRoom: () => {
     cancelBotTimer();
+    clearTimeout(actionTimer);
+    set({ pendingAction: null });
     get().socket?.disconnect();
     preferences.remove("pw_room_id");
     preferences.remove("pw_session_token");
     set({
       mode: "landing",
+      roomRequestPending: false,
       roomId: "",
       sessionToken: "",
       gameState: null,
@@ -465,9 +516,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   drawDiscard: () => performLocalOrEmit({ type: "DRAW_DISCARD" }),
   layDownPhase: (melds) =>
     performLocalOrEmit({ type: "LAY_DOWN_PHASE", melds }),
-  hitMeld: (meldId, cardId, representedValue, representedColor) =>
+  hitMeld: (meldId, cardId, representedValue, representedColor, option) =>
     performLocalOrEmit({
       type: "HIT_MELD",
+      ...option,
       meldId,
       cardId,
       representedValue,
@@ -483,6 +535,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   // Practice mode setup
   startPracticeGame: (playerName, botCount = 2, shortGame = false) => {
     cancelBotTimer();
+    clearTimeout(actionTimer);
+    set({ pendingAction: null });
     get().socket?.disconnect();
     set({ socket: null, connected: false });
     const pId = "human-1";
@@ -581,8 +635,10 @@ function scheduleBots() {
     800,
   );
 }
-function performLocalOrEmit(action: GameAction) {
+let actionTimer: ReturnType<typeof setTimeout> | undefined;
+function performLocalOrEmit(action: ClientAction) {
   const store = useGameStore.getState();
+  if (store.pendingAction) return;
   if (store.botBusy) {
     store.setIllegalMoveError("Wait for the bot to finish its turn.");
     return;
@@ -610,23 +666,45 @@ function performLocalOrEmit(action: GameAction) {
     }
     return;
   }
-  store.clearSelection();
-  switch (action.type) {
-    case "DRAW_DECK":
-      store.socket?.emit("DRAW_DECK");
-      break;
-    case "DRAW_DISCARD":
-      store.socket?.emit("DRAW_DISCARD");
-      break;
-    case "DISCARD":
-      store.socket?.emit("DISCARD", action);
-      break;
-    case "HIT_MELD":
-      store.socket?.emit("HIT_MELD", action);
-      break;
-    case "LAY_DOWN_PHASE":
-      store.socket?.emit("LAY_DOWN_PHASE", action);
-      useGameStore.setState({ layDownModalOpen: false });
-      break;
+  if (!store.socket?.connected || !store.gameState) {
+    store.setIllegalMoveError("Reconnect before playing a card.");
+    return;
   }
+  const request = {
+    actionId: newActionId(),
+    expectedVersion: store.gameState.version,
+    action,
+  };
+  useGameStore.setState({ pendingAction: { request, resynchronizing: false } });
+  actionTimer = setTimeout(() => {
+    const latest = useGameStore.getState();
+    if (latest.pendingAction?.request.actionId !== request.actionId) return;
+    useGameStore.setState({
+      pendingAction: { ...latest.pendingAction, resynchronizing: true },
+    });
+    latest.setIllegalMoveError(
+      "Checking the connection and refreshing the table…",
+    );
+    latest.socket?.emit("REQUEST_RESYNC", {
+      lastSeenVersion: latest.gameState?.version ?? 0,
+    });
+  }, 5000);
+  store.socket.emit("SUBMIT_ACTION", request, (result) => {
+    const latest = useGameStore.getState();
+    const pending = latest.pendingAction;
+    if (pending?.request.actionId !== result.actionId) return;
+    if (!result.success) {
+      clearTimeout(actionTimer);
+      useGameStore.setState({ pendingAction: null });
+      latest.setIllegalMoveError(result.error ?? "The move was rejected.");
+      return;
+    }
+    const accepted = acceptedAction(pending, result);
+    if (isActionSettled(accepted, latest.gameState?.version ?? 0)) {
+      clearTimeout(actionTimer);
+      useGameStore.setState({ pendingAction: null });
+    } else useGameStore.setState({ pendingAction: accepted });
+    latest.clearSelection();
+    if (action.type === "LAY_DOWN_PHASE") latest.setLayDownModalOpen(false);
+  });
 }

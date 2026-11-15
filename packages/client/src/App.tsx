@@ -1,17 +1,28 @@
+import { useShallow } from "zustand/react/shallow";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useGameStore } from "./stores/gameStore.js";
 import { preferences } from "./stores/preferences.js";
 import { soundManager } from "./audio/soundManager.js";
 import { LandingPage } from "./components/LandingPage.js";
 import { LobbyView } from "./components/LobbyView.js";
-import { GameTable } from "./components/GameTable.js";
+import { GameTable } from "./features/game/components/GameTable.js";
 import { InviteJoin } from "./components/InviteJoin.js";
 const RulesModal = lazy(() =>
   import("./components/RulesModal.js").then((m) => ({ default: m.RulesModal })),
 );
 
 export const App = () => {
-  const s = useGameStore();
+  const s = useGameStore(
+    useShallow((s) => ({
+      initSocket: s.initSocket,
+      liveRegionAnnouncement: s.liveRegionAnnouncement,
+      mode: s.mode,
+      rulesOpen: s.rulesOpen,
+      setRulesOpen: s.setRulesOpen,
+      startTutorial: s.startTutorial,
+      theme: s.theme,
+    })),
+  );
   const [invite, setInvite] = useState(
     () =>
       window.location.pathname

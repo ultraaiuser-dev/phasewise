@@ -1,8 +1,10 @@
+import { useShallow } from "zustand/react/shallow";
+import { useReducedMotion } from "framer-motion";
 import { memo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Card, getPhaseDefinition } from "@phasewise/shared";
-import { CardView } from "./CardView.js";
-import { useGameStore } from "../stores/gameStore.js";
+import { CardView } from "../../../components/CardView.js";
+import { useGameStore } from "../../../stores/gameStore.js";
 
 interface HandProps {
   cards: Card[];
@@ -23,7 +25,16 @@ export const Hand = memo(function Hand({
   small,
 }: HandProps) {
   const { handOrder, reorderHand, newCardId, doubleTapDiscard, motionEnabled } =
-    useGameStore();
+    useGameStore(
+      useShallow((s) => ({
+        handOrder: s.handOrder,
+        reorderHand: s.reorderHand,
+        newCardId: s.newCardId,
+        doubleTapDiscard: s.doubleTapDiscard,
+        motionEnabled: s.motionEnabled,
+      })),
+    );
+  const reducedMotion = useReducedMotion();
   const row = useRef<HTMLDivElement>(null);
   const drag = useRef<{
     id: string;
@@ -66,9 +77,9 @@ export const Hand = memo(function Hand({
       {ordered.map((card, index) => (
         <motion.div
           key={card.id}
-          layoutId={`card-${card.id}`}
+          layoutId={undefined}
           layout="position"
-          transition={{ duration: motionEnabled ? 0.24 : 0 }}
+          transition={{ duration: motionEnabled && !reducedMotion ? 0.12 : 0 }}
           className="hand-item"
           style={{
             left: `calc(${index} * (100% - var(${small ? "--table-w" : "--hand-w"})) / ${Math.max(1, ordered.length - 1)})`,

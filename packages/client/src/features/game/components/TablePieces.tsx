@@ -1,8 +1,8 @@
 import { memo } from "react";
 import { createDeck, Meld, PublicPlayer, Card } from "@phasewise/shared";
 import { motion } from "framer-motion";
-import { CardView } from "./CardView.js";
-import { DropZone } from "./DropZone.js";
+import { CardView } from "../../../components/CardView.js";
+import { DropZone } from "../../../components/DropZone.js";
 
 const cardCatalog = new Map(createDeck().map((c) => [c.id, c]));
 export const MeldGroup = memo(function MeldGroup({
@@ -21,11 +21,15 @@ export const MeldGroup = memo(function MeldGroup({
   return (
     <DropZone
       className={`meld-group ${canHit ? "hittable" : ""} ${mini ? "mini-meld" : ""}`}
-      data-testid={`${mini ? "seat-" : ""}meld-${meld.id}`}
-      data-anchor={mini ? undefined : `meld-${meld.id}`}
+      data-testid={`meld-${meld.id}`}
+      data-anchor={`meld-${meld.id}`}
       role={mini ? "button" : undefined}
       tabIndex={mini ? 0 : undefined}
-      aria-label={mini ? `Add to ${owner}'s ${meld.type}` : undefined}
+      aria-label={
+        mini
+          ? `Add to ${owner}'s ${meld.type}, ${meld.type === "run" ? `${meld.minRunValue} to ${meld.maxRunValue}` : (meld.targetNumber ?? meld.targetColor)}`
+          : undefined
+      }
       onClick={(e) => {
         if (mini || !(e.target as Element).closest("button")) onHit(meld);
       }}
@@ -54,11 +58,7 @@ export const MeldGroup = memo(function MeldGroup({
       </button>
       <div className="meld-cards" aria-hidden={mini || undefined}>
         {meld.cards.map((c) => (
-          <motion.div
-            key={c.cardId}
-            layoutId={mini ? undefined : `card-${c.cardId}`}
-            layout="position"
-          >
+          <motion.div key={c.cardId} layoutId={undefined} layout="position">
             <CardView
               card={
                 cardCatalog.get(c.cardId) || {
@@ -82,21 +82,20 @@ export const MeldGroup = memo(function MeldGroup({
 export const Seat = memo(function Seat({
   player,
   active,
-  melds,
-  onHit,
-  canHit,
+  order,
+  local,
 }: {
   player: PublicPlayer;
   active: boolean;
-  melds: Meld[];
-  onHit: (m: Meld, id?: string) => void;
-  canHit: (m: Meld) => boolean;
+  order: number;
+  local: boolean;
 }) {
   return (
     <motion.article
       className={`seat panel ${active ? "seat-active" : ""} ${player.skipTurns ? "seat-skipped" : ""}`}
       data-anchor={`seat-${player.id}`}
       data-testid={`seat-${player.id}`}
+      aria-current={active ? "step" : undefined}
       aria-label={`${player.name}, phase ${player.phase}, ${player.cardCount} cards, ${player.score} points${player.isAway ? ", disconnected" : ""}`}
     >
       {active && (
@@ -107,30 +106,29 @@ export const Seat = memo(function Seat({
         />
       )}
       <div className="seat-title">
-        <strong>{player.name}</strong>
+        <strong title={player.name}>
+          <span className="seat-number">{order}</span>{" "}
+          {local ? "You" : player.name}
+        </strong>
         <span className="phase-badge">P{player.phase}</span>
       </div>
       <div className="seat-details">
-        <span className="card-back-stack" aria-hidden="true">
+        <span
+          className={`card-back-stack ${active ? "cards-active" : ""}`}
+          aria-hidden="true"
+        >
           ▧
         </span>
         <span>{player.cardCount} cards</span>
         <span>{player.score} pts</span>
       </div>
+      {active && (
+        <strong className="active-label">
+          {local ? "Your turn" : "Playing"}
+        </strong>
+      )}
       {player.isAway && <span className="away">○ Away / disconnected</span>}
       {player.skipTurns > 0 && <strong className="skip-label">SKIPPED</strong>}
-      <div className="seat-melds">
-        {melds.map((m) => (
-          <MeldGroup
-            key={m.id}
-            meld={m}
-            owner={player.name}
-            mini
-            onHit={onHit}
-            canHit={canHit(m)}
-          />
-        ))}
-      </div>
     </motion.article>
   );
 });
@@ -143,6 +141,7 @@ export function Piles({
   onDiscard,
   hasSelection,
   coach,
+  canDraw,
 }: {
   count: number;
   top?: Card;
@@ -151,6 +150,7 @@ export function Piles({
   onDiscard: (id?: string) => void;
   hasSelection: boolean;
   coach: string;
+  canDraw: boolean;
 }) {
   return (
     <div className="piles">
@@ -159,6 +159,7 @@ export function Piles({
         data-anchor="deck"
         data-testid="draw-deck"
         aria-label={`Draw Pile: ${count} cards remaining`}
+        disabled={!canDraw}
         onClick={drawDeck}
       >
         <span className="deck-mark">✧</span>
@@ -173,6 +174,7 @@ export function Piles({
       >
         <button
           className="discard-top pile-stack"
+          disabled={!canDraw || !top || top.type === "skip"}
           aria-label={
             top
               ? `Discard Pile: ${top.value || top.type} ${top.color || ""}`
@@ -181,7 +183,7 @@ export function Piles({
           onClick={drawDiscard}
         >
           {top ? (
-            <motion.div layoutId={`card-${top.id}`}>
+            <motion.div layoutId={undefined}>
               <CardView card={top} />
             </motion.div>
           ) : (

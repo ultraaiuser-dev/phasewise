@@ -1,11 +1,22 @@
-import { Card, CardColor, CARD_COLORS, Meld, MeldCard, MeldType } from '../types/cards.js';
-import { GameState, Player } from '../types/game.js';
-import { getPhaseDefinition, MeldRequirement } from '../types/phases.js';
-import { validateHit } from './validation.js';
+import {
+  Card,
+  CardColor,
+  CARD_COLORS,
+  Meld,
+  MeldCard,
+  MeldType,
+} from "../types/cards.js";
+import { GameState, Player } from "../types/game.js";
+import { getPhaseDefinition, MeldRequirement } from "../types/phases.js";
+import { getHitOptions, HitOption } from "./validation.js";
 
 export interface ProposedMeld {
   type: MeldType;
-  cards: { cardId: string; representedValue?: number; representedColor?: CardColor }[];
+  cards: {
+    cardId: string;
+    representedValue?: number;
+    representedColor?: CardColor;
+  }[];
 }
 
 export interface PhaseSatisfactionResult {
@@ -18,12 +29,12 @@ export interface LegalMoves {
   canDrawDiscard: boolean;
   canLayDownPhase: boolean;
   suggestedPhaseMelds?: ProposedMeld[];
-  validHits: {
+  validHits: (HitOption & {
     cardId: string;
     meldId: string;
     representedValue?: number;
     representedColor?: CardColor;
-  }[];
+  })[];
   canDiscardCardIds: string[];
   phaseSatisfied: boolean;
   stepHint: string;
@@ -35,8 +46,8 @@ export interface LegalMoves {
  * Find candidate sets of given size from cards.
  */
 function findCandidateSets(cards: Card[], count: number): ProposedMeld[] {
-  const wilds = cards.filter(c => c.type === 'wild');
-  const numbers = cards.filter(c => c.type === 'number');
+  const wilds = cards.filter((c) => c.type === "wild");
+  const numbers = cards.filter((c) => c.type === "number");
   const byVal = new Map<number, Card[]>();
 
   for (const c of numbers) {
@@ -55,13 +66,17 @@ function findCandidateSets(cards: Card[], count: number): ProposedMeld[] {
       const chosenWilds = wilds.slice(0, neededWilds);
 
       const meldCards = [
-        ...chosenNaturals.map(c => ({ cardId: c.id, representedValue: val, representedColor: c.color })),
-        ...chosenWilds.map(c => ({ cardId: c.id, representedValue: val }))
+        ...chosenNaturals.map((c) => ({
+          cardId: c.id,
+          representedValue: val,
+          representedColor: c.color,
+        })),
+        ...chosenWilds.map((c) => ({ cardId: c.id, representedValue: val })),
       ];
 
       results.push({
-        type: 'set',
-        cards: meldCards
+        type: "set",
+        cards: meldCards,
       });
     }
   }
@@ -72,9 +87,12 @@ function findCandidateSets(cards: Card[], count: number): ProposedMeld[] {
 /**
  * Find candidate color groups of given size from cards.
  */
-function findCandidateColorGroups(cards: Card[], count: number): ProposedMeld[] {
-  const wilds = cards.filter(c => c.type === 'wild');
-  const numbers = cards.filter(c => c.type === 'number');
+function findCandidateColorGroups(
+  cards: Card[],
+  count: number,
+): ProposedMeld[] {
+  const wilds = cards.filter((c) => c.type === "wild");
+  const numbers = cards.filter((c) => c.type === "number");
   const byColor = new Map<CardColor, Card[]>();
 
   for (const c of numbers) {
@@ -92,13 +110,17 @@ function findCandidateColorGroups(cards: Card[], count: number): ProposedMeld[] 
       const chosenWilds = wilds.slice(0, neededWilds);
 
       const meldCards = [
-        ...chosenNaturals.map(c => ({ cardId: c.id, representedValue: c.value, representedColor: color })),
-        ...chosenWilds.map(c => ({ cardId: c.id, representedColor: color }))
+        ...chosenNaturals.map((c) => ({
+          cardId: c.id,
+          representedValue: c.value,
+          representedColor: color,
+        })),
+        ...chosenWilds.map((c) => ({ cardId: c.id, representedColor: color })),
       ];
 
       results.push({
-        type: 'color_group',
-        cards: meldCards
+        type: "color_group",
+        cards: meldCards,
       });
     }
   }
@@ -112,8 +134,8 @@ function findCandidateColorGroups(cards: Card[], count: number): ProposedMeld[] 
 function findCandidateRuns(cards: Card[], length: number): ProposedMeld[] {
   if (length > 12) return [];
 
-  const wilds = cards.filter(c => c.type === 'wild');
-  const numbers = cards.filter(c => c.type === 'number');
+  const wilds = cards.filter((c) => c.type === "wild");
+  const numbers = cards.filter((c) => c.type === "number");
   const byVal = new Map<number, Card[]>();
 
   for (const c of numbers) {
@@ -128,7 +150,11 @@ function findCandidateRuns(cards: Card[], length: number): ProposedMeld[] {
     const neededNumbers = Array.from({ length }, (_, i) => start + i);
     let naturalsFound = 0;
     let missing = 0;
-    const meldCards: { cardId: string; representedValue: number; representedColor?: CardColor }[] = [];
+    const meldCards: {
+      cardId: string;
+      representedValue: number;
+      representedColor?: CardColor;
+    }[] = [];
     const usedWilds: Card[] = [];
 
     let possible = true;
@@ -141,7 +167,7 @@ function findCandidateRuns(cards: Card[], length: number): ProposedMeld[] {
         meldCards.push({
           cardId: available[0].id,
           representedValue: num,
-          representedColor: available[0].color
+          representedColor: available[0].color,
         });
         naturalsFound++;
       } else {
@@ -151,7 +177,7 @@ function findCandidateRuns(cards: Card[], length: number): ProposedMeld[] {
           usedWilds.push(w);
           meldCards.push({
             cardId: w.id,
-            representedValue: num
+            representedValue: num,
           });
         } else {
           possible = false;
@@ -163,8 +189,8 @@ function findCandidateRuns(cards: Card[], length: number): ProposedMeld[] {
     // Must have at least 1 natural card
     if (possible && naturalsFound >= 1) {
       results.push({
-        type: 'run',
-        cards: meldCards
+        type: "run",
+        cards: meldCards,
       });
     }
   }
@@ -172,10 +198,14 @@ function findCandidateRuns(cards: Card[], length: number): ProposedMeld[] {
   return results;
 }
 
-function findCandidatesForReq(cards: Card[], req: MeldRequirement): ProposedMeld[] {
-  if (req.type === 'set') return findCandidateSets(cards, req.count);
-  if (req.type === 'run') return findCandidateRuns(cards, req.count);
-  if (req.type === 'color_group') return findCandidateColorGroups(cards, req.count);
+function findCandidatesForReq(
+  cards: Card[],
+  req: MeldRequirement,
+): ProposedMeld[] {
+  if (req.type === "set") return findCandidateSets(cards, req.count);
+  if (req.type === "run") return findCandidateRuns(cards, req.count);
+  if (req.type === "color_group")
+    return findCandidateColorGroups(cards, req.count);
   return [];
 }
 
@@ -183,7 +213,10 @@ function findCandidatesForReq(cards: Card[], req: MeldRequirement): ProposedMeld
  * Checks whether hand can satisfy the given phase number,
  * and returns suggested melds if satisfied.
  */
-export function canHandSatisfyPhase(hand: Card[], phaseNumber: number): PhaseSatisfactionResult {
+export function canHandSatisfyPhase(
+  hand: Card[],
+  phaseNumber: number,
+): PhaseSatisfactionResult {
   const phaseDef = getPhaseDefinition(phaseNumber);
   if (!phaseDef) return { satisfied: false };
 
@@ -194,7 +227,7 @@ export function canHandSatisfyPhase(hand: Card[], phaseNumber: number): PhaseSat
     if (candidates.length > 0) {
       return {
         satisfied: true,
-        suggestedMelds: [candidates[0]]
+        suggestedMelds: [candidates[0]],
       };
     }
     return { satisfied: false };
@@ -204,12 +237,12 @@ export function canHandSatisfyPhase(hand: Card[], phaseNumber: number): PhaseSat
     // Try both orders: (req0 then req1), or (req1 then req0)
     for (const [r0, r1] of [
       [reqs[0], reqs[1]],
-      [reqs[1], reqs[0]]
+      [reqs[1], reqs[0]],
     ]) {
       const firstCandidates = findCandidatesForReq(hand, r0);
       for (const m1 of firstCandidates) {
-        const usedIds = new Set(m1.cards.map(c => c.cardId));
-        const remainingCards = hand.filter(c => !usedIds.has(c.id));
+        const usedIds = new Set(m1.cards.map((c) => c.cardId));
+        const remainingCards = hand.filter((c) => !usedIds.has(c.id));
         const secondCandidates = findCandidatesForReq(remainingCards, r1);
         if (secondCandidates.length > 0) {
           const m2 = secondCandidates[0];
@@ -217,7 +250,7 @@ export function canHandSatisfyPhase(hand: Card[], phaseNumber: number): PhaseSat
           const orderedMelds = r0 === reqs[0] ? [m1, m2] : [m2, m1];
           return {
             satisfied: true,
-            suggestedMelds: orderedMelds
+            suggestedMelds: orderedMelds,
           };
         }
       }
@@ -231,7 +264,10 @@ export function canHandSatisfyPhase(hand: Card[], phaseNumber: number): PhaseSat
  * Identifies card IDs in hand that contribute to the current phase requirement.
  * Used for Assist Mode highlighting.
  */
-export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): string[] {
+export function getCardsContributingToPhase(
+  hand: Card[],
+  phaseNumber: number,
+): string[] {
   const phaseDef = getPhaseDefinition(phaseNumber);
   if (!phaseDef) return [];
 
@@ -239,14 +275,14 @@ export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): 
 
   // Wild cards always contribute
   for (const c of hand) {
-    if (c.type === 'wild') contributing.add(c.id);
+    if (c.type === "wild") contributing.add(c.id);
   }
 
   const reqs = phaseDef.requirements;
-  const numbers = hand.filter(c => c.type === 'number');
+  const numbers = hand.filter((c) => c.type === "number");
 
   // Case 1: Pure color group (Phase 8)
-  const colorReq = reqs.find(r => r.type === 'color_group');
+  const colorReq = reqs.find((r) => r.type === "color_group");
   if (colorReq) {
     const counts = new Map<CardColor, Card[]>();
     for (const c of numbers) {
@@ -274,7 +310,7 @@ export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): 
   }
 
   // Case 2: Only sets (Phases 1, 7, 9, 10)
-  const isOnlySets = reqs.every(r => r.type === 'set');
+  const isOnlySets = reqs.every((r) => r.type === "set");
   if (isOnlySets) {
     const valCounts = new Map<number, Card[]>();
     for (const c of numbers) {
@@ -285,13 +321,17 @@ export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): 
 
     // Sort numbers by frequency descending
     const sortedEntries = Array.from(valCounts.entries()).sort(
-      (a, b) => b[1].length - a[1].length
+      (a, b) => b[1].length - a[1].length,
     );
 
     // Pick top N numbers matching requirement count
     // reqs sorted by size descending to match largest sets first
     const sortedReqs = [...reqs].sort((a, b) => b.count - a.count);
-    for (let i = 0; i < Math.min(sortedReqs.length, sortedEntries.length); i++) {
+    for (
+      let i = 0;
+      i < Math.min(sortedReqs.length, sortedEntries.length);
+      i++
+    ) {
       const targetCount = sortedReqs[i].count;
       const cardsForVal = sortedEntries[i][1];
       for (const card of cardsForVal.slice(0, targetCount)) {
@@ -302,8 +342,8 @@ export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): 
   }
 
   // Case 3: Run involved (Phases 2, 3, 4, 5, 6)
-  const runReq = reqs.find(r => r.type === 'run');
-  const setReq = reqs.find(r => r.type === 'set');
+  const runReq = reqs.find((r) => r.type === "run");
+  const setReq = reqs.find((r) => r.type === "set");
 
   // If there's also a set (Phases 2, 3)
   let bestSetNumber: number | undefined;
@@ -315,7 +355,7 @@ export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): 
       valCounts.set(c.value!, arr);
     }
     const sortedEntries = Array.from(valCounts.entries()).sort(
-      (a, b) => b[1].length - a[1].length
+      (a, b) => b[1].length - a[1].length,
     );
     if (sortedEntries.length > 0 && sortedEntries[0][1].length >= 2) {
       bestSetNumber = sortedEntries[0][0];
@@ -334,9 +374,10 @@ export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): 
 
     for (let s = 1; s <= 13 - runLen; s++) {
       const inSpan = numbers.filter(
-        c => c.value! >= s && c.value! < s + runLen && c.value !== bestSetNumber
+        (c) =>
+          c.value! >= s && c.value! < s + runLen && c.value !== bestSetNumber,
       );
-      const uniqueVals = new Set(inSpan.map(c => c.value!));
+      const uniqueVals = new Set(inSpan.map((c) => c.value!));
       if (uniqueVals.size > bestSpanCount) {
         bestSpanCount = uniqueVals.size;
         bestStart = s;
@@ -344,7 +385,10 @@ export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): 
     }
 
     const runCards = numbers.filter(
-      c => c.value! >= bestStart && c.value! < bestStart + runLen && c.value !== bestSetNumber
+      (c) =>
+        c.value! >= bestStart &&
+        c.value! < bestStart + runLen &&
+        c.value !== bestSetNumber,
     );
 
     // CRITICAL FIX: Only protect ONE card per value for a run! Duplicates do NOT contribute.
@@ -364,8 +408,9 @@ export function getCardsContributingToPhase(hand: Card[], phaseNumber: number): 
  * Computes all legal moves and assist hints for a player in a game state.
  */
 export function getLegalMoves(state: GameState, playerId: string): LegalMoves {
-  const player = state.players.find(p => p.id === playerId);
-  const isMyTurn = state.currentTurnPlayerId === playerId && state.status === 'playing';
+  const player = state.players.find((p) => p.id === playerId);
+  const isMyTurn =
+    state.currentTurnPlayerId === playerId && state.status === "playing";
 
   if (!player || !isMyTurn) {
     return {
@@ -375,38 +420,50 @@ export function getLegalMoves(state: GameState, playerId: string): LegalMoves {
       validHits: [],
       canDiscardCardIds: [],
       phaseSatisfied: false,
-      stepHint: isMyTurn ? '' : "Waiting for other players...",
-      cardsContributingToPhase: player ? getCardsContributingToPhase(player.hand, player.phase) : [],
-      unplayableCardIds: player ? player.hand.map(c => c.id) : []
+      stepHint: isMyTurn ? "" : "Waiting for other players...",
+      cardsContributingToPhase: player
+        ? getCardsContributingToPhase(player.hand, player.phase)
+        : [],
+      unplayableCardIds: player ? player.hand.map((c) => c.id) : [],
     };
   }
 
-  const isDrawStage = state.turnStage === 'draw';
-  const isActionStage = state.turnStage === 'action';
+  const isDrawStage = state.turnStage === "draw";
+  const isActionStage = state.turnStage === "action";
 
   const canDrawDeck = isDrawStage;
-  const topDiscard = state.discardPile.length > 0 ? state.discardPile[state.discardPile.length - 1] : undefined;
-  const canDrawDiscard = isDrawStage && topDiscard !== undefined && topDiscard.type !== 'skip';
+  const topDiscard =
+    state.discardPile.length > 0
+      ? state.discardPile[state.discardPile.length - 1]
+      : undefined;
+  const canDrawDiscard =
+    isDrawStage && topDiscard !== undefined && topDiscard.type !== "skip";
 
   const phaseSatisfaction = canHandSatisfyPhase(player.hand, player.phase);
-  const canLayDownPhase = isActionStage && !player.hasLaidDownPhase && phaseSatisfaction.satisfied;
+  const canLayDownPhase =
+    isActionStage && !player.hasLaidDownPhase && phaseSatisfaction.satisfied;
 
   // Compute valid hits
-  const validHits: {
+  const validHits: (HitOption & {
     cardId: string;
     meldId: string;
     representedValue?: number;
     representedColor?: CardColor;
-  }[] = [];
+  })[] = [];
 
   if (isActionStage && player.hasLaidDownPhase) {
     for (const card of player.hand) {
       for (const meld of state.tableMelds) {
-        const hitResult = validateHit(meld, card, true);
-        if (hitResult.valid) {
+        for (const option of getHitOptions(
+          meld,
+          card,
+          true,
+          state.settings.allowRunWildMove === true,
+        )) {
           validHits.push({
+            ...option,
             cardId: card.id,
-            meldId: meld.id
+            meldId: meld.id,
           });
         }
       }
@@ -426,7 +483,7 @@ export function getLegalMoves(state: GameState, playerId: string): LegalMoves {
   }
 
   // Assist Step Hint text
-  let stepHint = '';
+  let stepHint = "";
   const phaseDef = getPhaseDefinition(player.phase);
   const phaseDesc = phaseDef ? phaseDef.description : `Phase ${player.phase}`;
 
@@ -443,7 +500,7 @@ export function getLegalMoves(state: GameState, playerId: string): LegalMoves {
       if (validHits.length > 0) {
         stepHint = `You can hit ${validHits.length} card(s) onto table melds, or discard to end your turn.`;
       } else {
-        stepHint = 'Choose a card to discard to finish your turn.';
+        stepHint = "Choose a card to discard to finish your turn.";
       }
     } else {
       stepHint = `Working on ${phaseDesc}. Choose a card to discard to end your turn.`;
@@ -457,11 +514,11 @@ export function getLegalMoves(state: GameState, playerId: string): LegalMoves {
   const unplayableCardIds: string[] = [];
   if (isDrawStage) {
     // Cannot play any hand card during draw stage
-    unplayableCardIds.push(...player.hand.map(c => c.id));
+    unplayableCardIds.push(...player.hand.map((c) => c.id));
   } else if (isActionStage) {
     // If player has laid down phase, cards that cannot be hit and cannot be discarded are unplayable
     for (const card of player.hand) {
-      const isHittable = validHits.some(h => h.cardId === card.id);
+      const isHittable = validHits.some((h) => h.cardId === card.id);
       const isDiscardable = canDiscardCardIds.includes(card.id);
       if (!isHittable && !isDiscardable) {
         unplayableCardIds.push(card.id);
@@ -479,6 +536,6 @@ export function getLegalMoves(state: GameState, playerId: string): LegalMoves {
     phaseSatisfied: phaseSatisfaction.satisfied,
     stepHint,
     cardsContributingToPhase: contributing,
-    unplayableCardIds
+    unplayableCardIds,
   };
 }

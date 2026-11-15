@@ -1,6 +1,57 @@
-import { Card, CardColor, Meld, MeldCard, MeldType } from '../types/cards.js';
-import { getPhaseDefinition, MeldRequirement } from '../types/phases.js';
-import { GameState, Player } from '../types/game.js';
+import { Card, CardColor, Meld, MeldCard, MeldType } from "../types/cards.js";
+import { getPhaseDefinition, MeldRequirement } from "../types/phases.js";
+import { GameState, Player } from "../types/game.js";
+import { createDeck } from "./deck.js";
+
+const cardCatalog = new Map(createDeck().map((card) => [card.id, card]));
+export interface HitOption {
+  representedValue?: number;
+  representedColor?: CardColor;
+  moveWildCardId?: string;
+  wildDestinationValue?: number;
+}
+export interface HitValidationIntent extends HitOption {
+  allowRunWildMove?: boolean;
+}
+
+/** Enumerates explicit moves, shared by the table, Coach and bots. */
+export function getHitOptions(
+  meld: Meld,
+  card: Card,
+  laidDown: boolean,
+  allowRunWildMove = false,
+): HitOption[] {
+  const options: HitOption[] = [];
+  if (card.type === "wild" && meld.type === "run") {
+    for (const representedValue of [
+      (meld.minRunValue ?? 1) - 1,
+      (meld.maxRunValue ?? 12) + 1,
+    ]) {
+      if (validateHit(meld, card, laidDown, { representedValue }).valid)
+        options.push({ representedValue });
+    }
+  } else if (validateHit(meld, card, laidDown).valid) options.push({});
+  if (allowRunWildMove && card.type === "number" && meld.type === "run") {
+    const wild = meld.cards.find(
+      (c) =>
+        c.representedValue === card.value &&
+        cardCatalog.get(c.cardId)?.type === "wild",
+    );
+    if (wild)
+      for (const wildDestinationValue of [
+        (meld.minRunValue ?? 1) - 1,
+        (meld.maxRunValue ?? 12) + 1,
+      ]) {
+        const option = { moveWildCardId: wild.cardId, wildDestinationValue };
+        if (
+          validateHit(meld, card, laidDown, { ...option, allowRunWildMove })
+            .valid
+        )
+          options.push(option);
+      }
+  }
+  return options;
+}
 
 export interface ValidationError {
   code: string;
@@ -24,37 +75,43 @@ export interface ResolvedMeld {
  * - Skip cards are not allowed
  */
 export function validateSet(
-  cardItems: { card: Card; intent?: { representedValue?: number; representedColor?: CardColor } }[],
-  requiredCount?: number
-): { valid: true; meld: ResolvedMeld } | { valid: false; error: ValidationError } {
+  cardItems: {
+    card: Card;
+    intent?: { representedValue?: number; representedColor?: CardColor };
+  }[],
+  requiredCount?: number,
+):
+  | { valid: true; meld: ResolvedMeld }
+  | { valid: false; error: ValidationError } {
   if (requiredCount !== undefined && cardItems.length < requiredCount) {
     return {
       valid: false,
       error: {
-        code: 'SET_TOO_SHORT',
-        message: `A set requires at least ${requiredCount} cards, but only ${cardItems.length} were provided.`
-      }
+        code: "SET_TOO_SHORT",
+        message: `A set requires at least ${requiredCount} cards, but only ${cardItems.length} were provided.`,
+      },
     };
   }
 
-  if (cardItems.some(c => c.card.type === 'skip')) {
+  if (cardItems.some((c) => c.card.type === "skip")) {
     return {
       valid: false,
       error: {
-        code: 'SKIP_NOT_ALLOWED',
-        message: 'Skip cards cannot be used in any meld.'
-      }
+        code: "SKIP_NOT_ALLOWED",
+        message: "Skip cards cannot be used in any meld.",
+      },
     };
   }
 
-  const naturalCards = cardItems.filter(c => c.card.type === 'number');
+  const naturalCards = cardItems.filter((c) => c.card.type === "number");
   if (naturalCards.length === 0) {
     return {
       valid: false,
       error: {
-        code: 'NO_NATURAL_CARDS',
-        message: 'Every meld must contain at least one natural (non-Wild) card.'
-      }
+        code: "NO_NATURAL_CARDS",
+        message:
+          "Every meld must contain at least one natural (non-Wild) card.",
+      },
     };
   }
 
@@ -64,26 +121,26 @@ export function validateSet(
       return {
         valid: false,
         error: {
-          code: 'SET_NUMBER_MISMATCH',
-          message: `A set requires all cards to have the same number. Found both ${setNumber} and ${item.card.value}.`
-        }
+          code: "SET_NUMBER_MISMATCH",
+          message: `A set requires all cards to have the same number. Found both ${setNumber} and ${item.card.value}.`,
+        },
       };
     }
   }
 
-  const meldCards: MeldCard[] = cardItems.map(item => ({
+  const meldCards: MeldCard[] = cardItems.map((item) => ({
     cardId: item.card.id,
     representedValue: setNumber,
-    representedColor: item.card.color
+    representedColor: item.card.color,
   }));
 
   return {
     valid: true,
     meld: {
-      type: 'set',
+      type: "set",
       cards: meldCards,
-      targetNumber: setNumber
-    }
+      targetNumber: setNumber,
+    },
   };
 }
 
@@ -96,16 +153,21 @@ export function validateSet(
  * - Resolves positions for Wild cards
  */
 export function validateRun(
-  cardItems: { card: Card; intent?: { representedValue?: number; representedColor?: CardColor } }[],
-  requiredCount?: number
-): { valid: true; meld: ResolvedMeld } | { valid: false; error: ValidationError } {
+  cardItems: {
+    card: Card;
+    intent?: { representedValue?: number; representedColor?: CardColor };
+  }[],
+  requiredCount?: number,
+):
+  | { valid: true; meld: ResolvedMeld }
+  | { valid: false; error: ValidationError } {
   if (requiredCount !== undefined && cardItems.length < requiredCount) {
     return {
       valid: false,
       error: {
-        code: 'RUN_TOO_SHORT',
-        message: `A run requires at least ${requiredCount} cards, but only ${cardItems.length} were provided.`
-      }
+        code: "RUN_TOO_SHORT",
+        message: `A run requires at least ${requiredCount} cards, but only ${cardItems.length} were provided.`,
+      },
     };
   }
 
@@ -113,56 +175,58 @@ export function validateRun(
     return {
       valid: false,
       error: {
-        code: 'RUN_TOO_LONG',
-        message: 'A run cannot have more than 12 cards.'
-      }
+        code: "RUN_TOO_LONG",
+        message: "A run cannot have more than 12 cards.",
+      },
     };
   }
 
-  if (cardItems.some(c => c.card.type === 'skip')) {
+  if (cardItems.some((c) => c.card.type === "skip")) {
     return {
       valid: false,
       error: {
-        code: 'SKIP_NOT_ALLOWED',
-        message: 'Skip cards cannot be used in any meld.'
-      }
+        code: "SKIP_NOT_ALLOWED",
+        message: "Skip cards cannot be used in any meld.",
+      },
     };
   }
 
-  const naturalCards = cardItems.filter(c => c.card.type === 'number');
+  const naturalCards = cardItems.filter((c) => c.card.type === "number");
   if (naturalCards.length === 0) {
     return {
       valid: false,
       error: {
-        code: 'NO_NATURAL_CARDS',
-        message: 'Every meld must contain at least one natural (non-Wild) card.'
-      }
+        code: "NO_NATURAL_CARDS",
+        message:
+          "Every meld must contain at least one natural (non-Wild) card.",
+      },
     };
   }
 
   // Check for duplicate natural numbers
-  const naturalValues = naturalCards.map(c => c.card.value!);
+  const naturalValues = naturalCards.map((c) => c.card.value!);
   const uniqueNaturals = new Set(naturalValues);
   if (uniqueNaturals.size !== naturalValues.length) {
     return {
       valid: false,
       error: {
-        code: 'RUN_DUPLICATE_NUMBER',
-        message: 'A run cannot contain duplicate numbers.'
-      }
+        code: "RUN_DUPLICATE_NUMBER",
+        message: "A run cannot contain duplicate numbers.",
+      },
     };
   }
 
   // If client specified explicit represented values for wilds, verify them first
   const hasExplicitWildValues = cardItems
-    .filter(c => c.card.type === 'wild')
-    .every(c => c.intent?.representedValue !== undefined);
+    .filter((c) => c.card.type === "wild")
+    .every((c) => c.intent?.representedValue !== undefined);
 
   if (hasExplicitWildValues) {
-    const assigned = cardItems.map(c => ({
+    const assigned = cardItems.map((c) => ({
       cardId: c.card.id,
       card: c.card,
-      value: c.card.type === 'number' ? c.card.value! : c.intent!.representedValue!
+      value:
+        c.card.type === "number" ? c.card.value! : c.intent!.representedValue!,
     }));
 
     // Check bounds 1-12
@@ -171,9 +235,9 @@ export function validateRun(
         return {
           valid: false,
           error: {
-            code: 'RUN_OUT_OF_BOUNDS',
-            message: `Card numbers must be between 1 and 12. ${item.value} is out of bounds.`
-          }
+            code: "RUN_OUT_OF_BOUNDS",
+            message: `Card numbers must be between 1 and 12. ${item.value} is out of bounds.`,
+          },
         };
       }
     }
@@ -187,9 +251,9 @@ export function validateRun(
         return {
           valid: false,
           error: {
-            code: 'RUN_NOT_CONSECUTIVE',
-            message: `A run needs consecutive numbers. ${assigned[i].value} and ${assigned[i + 1].value} are not next to each other.`
-          }
+            code: "RUN_NOT_CONSECUTIVE",
+            message: `A run needs consecutive numbers. ${assigned[i].value} and ${assigned[i + 1].value} are not next to each other.`,
+          },
         };
       }
     }
@@ -200,15 +264,15 @@ export function validateRun(
     return {
       valid: true,
       meld: {
-        type: 'run',
-        cards: assigned.map(a => ({
+        type: "run",
+        cards: assigned.map((a) => ({
           cardId: a.cardId,
           representedValue: a.value,
-          representedColor: a.card.color
+          representedColor: a.card.color,
         })),
         minRunValue,
-        maxRunValue
-      }
+        maxRunValue,
+      },
     };
   }
 
@@ -222,9 +286,9 @@ export function validateRun(
     return {
       valid: false,
       error: {
-        code: 'RUN_GAP_TOO_WIDE',
-        message: `The gap between ${minNat} and ${maxNat} is too large to fill with the available Wild cards.`
-      }
+        code: "RUN_GAP_TOO_WIDE",
+        message: `The gap between ${minNat} and ${maxNat} is too large to fill with the available Wild cards.`,
+      },
     };
   }
 
@@ -244,9 +308,10 @@ export function validateRun(
     return {
       valid: false,
       error: {
-        code: 'RUN_NO_VALID_RANGE',
-        message: 'Could not form a valid consecutive run within 1 to 12 with these cards.'
-      }
+        code: "RUN_NO_VALID_RANGE",
+        message:
+          "Could not form a valid consecutive run within 1 to 12 with these cards.",
+      },
     };
   }
 
@@ -261,23 +326,23 @@ export function validateRun(
 
   // Build the resolved run
   const targetNumbers = Array.from({ length: len }, (_, i) => chosenStart + i);
-  const remainingWilds = cardItems.filter(c => c.card.type === 'wild');
+  const remainingWilds = cardItems.filter((c) => c.card.type === "wild");
   const meldCards: MeldCard[] = [];
 
   for (const num of targetNumbers) {
-    const nat = naturalCards.find(c => c.card.value === num);
+    const nat = naturalCards.find((c) => c.card.value === num);
     if (nat) {
       meldCards.push({
         cardId: nat.card.id,
         representedValue: num,
-        representedColor: nat.card.color
+        representedColor: nat.card.color,
       });
     } else {
       const wild = remainingWilds.shift();
       if (wild) {
         meldCards.push({
           cardId: wild.card.id,
-          representedValue: num
+          representedValue: num,
         });
       }
     }
@@ -286,11 +351,11 @@ export function validateRun(
   return {
     valid: true,
     meld: {
-      type: 'run',
+      type: "run",
       cards: meldCards,
       minRunValue: chosenStart,
-      maxRunValue: chosenStart + len - 1
-    }
+      maxRunValue: chosenStart + len - 1,
+    },
   };
 }
 
@@ -302,37 +367,43 @@ export function validateRun(
  * - Skip cards are not allowed
  */
 export function validateColorGroup(
-  cardItems: { card: Card; intent?: { representedValue?: number; representedColor?: CardColor } }[],
-  requiredCount?: number
-): { valid: true; meld: ResolvedMeld } | { valid: false; error: ValidationError } {
+  cardItems: {
+    card: Card;
+    intent?: { representedValue?: number; representedColor?: CardColor };
+  }[],
+  requiredCount?: number,
+):
+  | { valid: true; meld: ResolvedMeld }
+  | { valid: false; error: ValidationError } {
   if (requiredCount !== undefined && cardItems.length < requiredCount) {
     return {
       valid: false,
       error: {
-        code: 'COLOR_GROUP_TOO_SHORT',
-        message: `A color group requires at least ${requiredCount} cards, but only ${cardItems.length} were provided.`
-      }
+        code: "COLOR_GROUP_TOO_SHORT",
+        message: `A color group requires at least ${requiredCount} cards, but only ${cardItems.length} were provided.`,
+      },
     };
   }
 
-  if (cardItems.some(c => c.card.type === 'skip')) {
+  if (cardItems.some((c) => c.card.type === "skip")) {
     return {
       valid: false,
       error: {
-        code: 'SKIP_NOT_ALLOWED',
-        message: 'Skip cards cannot be used in any meld.'
-      }
+        code: "SKIP_NOT_ALLOWED",
+        message: "Skip cards cannot be used in any meld.",
+      },
     };
   }
 
-  const naturalCards = cardItems.filter(c => c.card.type === 'number');
+  const naturalCards = cardItems.filter((c) => c.card.type === "number");
   if (naturalCards.length === 0) {
     return {
       valid: false,
       error: {
-        code: 'NO_NATURAL_CARDS',
-        message: 'Every meld must contain at least one natural (non-Wild) card.'
-      }
+        code: "NO_NATURAL_CARDS",
+        message:
+          "Every meld must contain at least one natural (non-Wild) card.",
+      },
     };
   }
 
@@ -342,26 +413,26 @@ export function validateColorGroup(
       return {
         valid: false,
         error: {
-          code: 'COLOR_MISMATCH',
-          message: `All cards in a color group must be the same color. Found both ${groupColor} and ${item.card.color}.`
-        }
+          code: "COLOR_MISMATCH",
+          message: `All cards in a color group must be the same color. Found both ${groupColor} and ${item.card.color}.`,
+        },
       };
     }
   }
 
-  const meldCards: MeldCard[] = cardItems.map(item => ({
+  const meldCards: MeldCard[] = cardItems.map((item) => ({
     cardId: item.card.id,
     representedValue: item.card.value,
-    representedColor: groupColor
+    representedColor: groupColor,
   }));
 
   return {
     valid: true,
     meld: {
-      type: 'color_group',
+      type: "color_group",
       cards: meldCards,
-      targetColor: groupColor
-    }
+      targetColor: groupColor,
+    },
   };
 }
 
@@ -374,17 +445,23 @@ export function validatePhaseMelds(
   playerHand: Card[],
   candidateMelds: {
     type: MeldType;
-    cards: { cardId: string; representedValue?: number; representedColor?: CardColor }[];
-  }[]
-): { valid: true; resolvedMelds: ResolvedMeld[] } | { valid: false; error: ValidationError } {
+    cards: {
+      cardId: string;
+      representedValue?: number;
+      representedColor?: CardColor;
+    }[];
+  }[],
+):
+  | { valid: true; resolvedMelds: ResolvedMeld[] }
+  | { valid: false; error: ValidationError } {
   const phaseDef = getPhaseDefinition(playerPhase);
   if (!phaseDef) {
     return {
       valid: false,
       error: {
-        code: 'INVALID_PHASE',
-        message: `Phase ${playerPhase} does not exist.`
-      }
+        code: "INVALID_PHASE",
+        message: `Phase ${playerPhase} does not exist.`,
+      },
     };
   }
 
@@ -392,15 +469,15 @@ export function validatePhaseMelds(
     return {
       valid: false,
       error: {
-        code: 'MELD_COUNT_MISMATCH',
-        message: `${phaseDef.title} requires ${phaseDef.requirements.length} melds (${phaseDef.description}), but received ${candidateMelds.length}.`
-      }
+        code: "MELD_COUNT_MISMATCH",
+        message: `${phaseDef.title} requires ${phaseDef.requirements.length} melds (${phaseDef.description}), but received ${candidateMelds.length}.`,
+      },
     };
   }
 
   // Ensure all cards are in player's hand and no card is duplicated across melds
   const usedCardIds = new Set<string>();
-  const handMap = new Map(playerHand.map(c => [c.id, c]));
+  const handMap = new Map(playerHand.map((c) => [c.id, c]));
 
   for (const meld of candidateMelds) {
     for (const cardRef of meld.cards) {
@@ -408,18 +485,18 @@ export function validatePhaseMelds(
         return {
           valid: false,
           error: {
-            code: 'CARD_NOT_IN_HAND',
-            message: `Card ${cardRef.cardId} is not in your hand.`
-          }
+            code: "CARD_NOT_IN_HAND",
+            message: `Card ${cardRef.cardId} is not in your hand.`,
+          },
         };
       }
       if (usedCardIds.has(cardRef.cardId)) {
         return {
           valid: false,
           error: {
-            code: 'CARD_REUSED',
-            message: 'A card cannot be used in more than one meld.'
-          }
+            code: "CARD_REUSED",
+            message: "A card cannot be used in more than one meld.",
+          },
         };
       }
       usedCardIds.add(cardRef.cardId);
@@ -442,8 +519,8 @@ export function validatePhaseMelds(
 
   let bestResolved: ResolvedMeld[] | null = null;
   let lastError: ValidationError = {
-    code: 'PHASE_REQUIREMENTS_NOT_MET',
-    message: `The provided cards do not satisfy ${phaseDef.title} (${phaseDef.description}).`
+    code: "PHASE_REQUIREMENTS_NOT_MET",
+    message: `The provided cards do not satisfy ${phaseDef.title} (${phaseDef.description}).`,
   };
 
   for (const perm of permutations) {
@@ -458,21 +535,23 @@ export function validatePhaseMelds(
       if (candMeld.type !== req.type) {
         matches = false;
         lastError = {
-          code: 'MELD_TYPE_MISMATCH',
-          message: `Expected a ${req.type} for requirement "${req.description}", but got a ${candMeld.type}.`
+          code: "MELD_TYPE_MISMATCH",
+          message: `Expected a ${req.type} for requirement "${req.description}", but got a ${candMeld.type}.`,
         };
         break;
       }
 
-      const cardItems = candMeld.cards.map(c => ({
+      const cardItems = candMeld.cards.map((c) => ({
         card: handMap.get(c.cardId)!,
-        intent: c
+        intent: c,
       }));
 
-      let result: { valid: true; meld: ResolvedMeld } | { valid: false; error: ValidationError };
-      if (req.type === 'set') {
+      let result:
+        | { valid: true; meld: ResolvedMeld }
+        | { valid: false; error: ValidationError };
+      if (req.type === "set") {
         result = validateSet(cardItems, req.count);
-      } else if (req.type === 'run') {
+      } else if (req.type === "run") {
         result = validateRun(cardItems, req.count);
       } else {
         result = validateColorGroup(cardItems, req.count);
@@ -496,13 +575,13 @@ export function validatePhaseMelds(
   if (!bestResolved) {
     return {
       valid: false,
-      error: lastError
+      error: lastError,
     };
   }
 
   return {
     valid: true,
-    resolvedMelds: bestResolved
+    resolvedMelds: bestResolved,
   };
 }
 
@@ -513,82 +592,138 @@ export function validateHit(
   targetMeld: Meld,
   card: Card,
   playerHasLaidDown: boolean,
-  intent?: { representedValue?: number; representedColor?: CardColor }
-): { valid: true; updatedMeld: Meld } | { valid: false; error: ValidationError } {
+  intent?: HitValidationIntent,
+):
+  | { valid: true; updatedMeld: Meld }
+  | { valid: false; error: ValidationError } {
   if (!playerHasLaidDown) {
     return {
       valid: false,
       error: {
-        code: 'HIT_BEFORE_PHASE',
-        message: 'You cannot hit on melds until you have laid down your own phase this round.'
-      }
+        code: "HIT_BEFORE_PHASE",
+        message:
+          "You cannot hit on melds until you have laid down your own phase this round.",
+      },
     };
   }
 
-  if (card.type === 'skip') {
+  if (card.type === "skip") {
     return {
       valid: false,
       error: {
-        code: 'SKIP_CANNOT_HIT',
-        message: 'Skip cards cannot be added to any meld.'
-      }
+        code: "SKIP_CANNOT_HIT",
+        message: "Skip cards cannot be added to any meld.",
+      },
+    };
+  }
+
+  if (
+    intent?.moveWildCardId !== undefined ||
+    intent?.wildDestinationValue !== undefined
+  ) {
+    const target = targetMeld.cards.find(
+      (c) => c.cardId === intent.moveWildCardId,
+    );
+    const destination = intent.wildDestinationValue;
+    if (
+      !intent.allowRunWildMove ||
+      targetMeld.type !== "run" ||
+      card.type !== "number" ||
+      !target ||
+      cardCatalog.get(target.cardId)?.type !== "wild" ||
+      target.representedValue !== card.value ||
+      destination === undefined ||
+      !Number.isInteger(destination) ||
+      destination < 1 ||
+      destination > 12 ||
+      (destination !== targetMeld.minRunValue! - 1 &&
+        destination !== targetMeld.maxRunValue! + 1)
+    ) {
+      return {
+        valid: false,
+        error: {
+          code: "INVALID_WILD_MOVE",
+          message:
+            "Replace the Wild at your card’s value and move only that Wild to a free end of this run.",
+        },
+      };
+    }
+    const cards = targetMeld.cards.map((c) =>
+      c.cardId === target.cardId
+        ? {
+            cardId: card.id,
+            representedValue: card.value,
+            representedColor: card.color,
+          }
+        : { ...c },
+    );
+    cards.push({ ...target, representedValue: destination });
+    cards.sort((a, b) => a.representedValue! - b.representedValue!);
+    return {
+      valid: true,
+      updatedMeld: {
+        ...targetMeld,
+        cards,
+        minRunValue: Math.min(targetMeld.minRunValue!, destination),
+        maxRunValue: Math.max(targetMeld.maxRunValue!, destination),
+      },
     };
   }
 
   const updatedMeld: Meld = {
     ...targetMeld,
-    cards: [...targetMeld.cards]
+    cards: [...targetMeld.cards],
   };
 
-  if (targetMeld.type === 'set') {
+  if (targetMeld.type === "set") {
     const targetNumber = targetMeld.targetNumber!;
-    if (card.type === 'number' && card.value !== targetNumber) {
+    if (card.type === "number" && card.value !== targetNumber) {
       return {
         valid: false,
         error: {
-          code: 'SET_HIT_MISMATCH',
-          message: `This set is for ${targetNumber}s. You cannot play a ${card.value} here.`
-        }
+          code: "SET_HIT_MISMATCH",
+          message: `This set is for ${targetNumber}s. You cannot play a ${card.value} here.`,
+        },
       };
     }
 
     updatedMeld.cards.push({
       cardId: card.id,
       representedValue: targetNumber,
-      representedColor: card.color
+      representedColor: card.color,
     });
 
     return { valid: true, updatedMeld };
   }
 
-  if (targetMeld.type === 'color_group') {
+  if (targetMeld.type === "color_group") {
     const targetColor = targetMeld.targetColor!;
-    if (card.type === 'number' && card.color !== targetColor) {
+    if (card.type === "number" && card.color !== targetColor) {
       return {
         valid: false,
         error: {
-          code: 'COLOR_HIT_MISMATCH',
-          message: `This color group is for ${targetColor} cards. You cannot play a ${card.color} card here.`
-        }
+          code: "COLOR_HIT_MISMATCH",
+          message: `This color group is for ${targetColor} cards. You cannot play a ${card.color} card here.`,
+        },
       };
     }
 
     updatedMeld.cards.push({
       cardId: card.id,
       representedValue: card.value,
-      representedColor: targetColor
+      representedColor: targetColor,
     });
 
     return { valid: true, updatedMeld };
   }
 
-  if (targetMeld.type === 'run') {
+  if (targetMeld.type === "run") {
     const minVal = targetMeld.minRunValue!;
     const maxVal = targetMeld.maxRunValue!;
 
     let assignedValue: number;
 
-    if (card.type === 'number') {
+    if (card.type === "number") {
       assignedValue = card.value!;
     } else {
       // Card is Wild
@@ -610,9 +745,10 @@ export function validateHit(
           return {
             valid: false,
             error: {
-              code: 'RUN_CANNOT_EXTEND',
-              message: 'This run already spans from 1 to 12 and cannot be extended further.'
-            }
+              code: "RUN_CANNOT_EXTEND",
+              message:
+                "This run already spans from 1 to 12 and cannot be extended further.",
+            },
           };
         }
       }
@@ -623,9 +759,9 @@ export function validateHit(
       return {
         valid: false,
         error: {
-          code: 'RUN_OUT_OF_BOUNDS',
-          message: `Runs cannot go below 1 or above 12. ${assignedValue} is not allowed.`
-        }
+          code: "RUN_OUT_OF_BOUNDS",
+          message: `Runs cannot go below 1 or above 12. ${assignedValue} is not allowed.`,
+        },
       };
     }
 
@@ -635,7 +771,7 @@ export function validateHit(
       updatedMeld.cards.unshift({
         cardId: card.id,
         representedValue: assignedValue,
-        representedColor: card.color
+        representedColor: card.color,
       });
       updatedMeld.minRunValue = assignedValue;
       return { valid: true, updatedMeld };
@@ -644,7 +780,7 @@ export function validateHit(
       updatedMeld.cards.push({
         cardId: card.id,
         representedValue: assignedValue,
-        representedColor: card.color
+        representedColor: card.color,
       });
       updatedMeld.maxRunValue = assignedValue;
       return { valid: true, updatedMeld };
@@ -652,9 +788,9 @@ export function validateHit(
       return {
         valid: false,
         error: {
-          code: 'RUN_HIT_NOT_ADJACENT',
-          message: `This run currently spans ${minVal} to ${maxVal}. You can only hit with ${minVal > 1 ? minVal - 1 : 'none'} or ${maxVal < 12 ? maxVal + 1 : 'none'}. ${assignedValue} does not connect.`
-        }
+          code: "RUN_HIT_NOT_ADJACENT",
+          message: `This run currently spans ${minVal} to ${maxVal}. You can only hit with ${minVal > 1 ? minVal - 1 : "none"} or ${maxVal < 12 ? maxVal + 1 : "none"}. ${assignedValue} does not connect.`,
+        },
       };
     }
   }
@@ -662,8 +798,8 @@ export function validateHit(
   return {
     valid: false,
     error: {
-      code: 'UNKNOWN_MELD_TYPE',
-      message: 'Unknown meld type.'
-    }
+      code: "UNKNOWN_MELD_TYPE",
+      message: "Unknown meld type.",
+    },
   };
 }

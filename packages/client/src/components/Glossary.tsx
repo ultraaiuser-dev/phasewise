@@ -4,6 +4,7 @@ const terms = {
   meld: "A valid group of cards laid on the table: a set, run, or color group.",
   hit: "Add a matching card to any meld after laying down your own phase.",
   wild: "A substitute for a missing number or color. Every meld still needs a natural number card.",
+  'moving a Wild': "With the house rule enabled, play a natural matching a Wild’s number and move that specific Wild to a free end of the same run. You must have laid your own phase first.",
   skip: "Discard this card to make an opponent miss a turn. It cannot be picked up or melded.",
   phase:
     "Your goal for this round. Complete it and go out to advance to the next goal.",

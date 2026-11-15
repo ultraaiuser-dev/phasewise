@@ -82,7 +82,7 @@ export const CardView = memo(function CardView({
   const sizeClasses = mini ? "card-mini" : small ? "card-table" : "card-hand";
 
   // Border & Glow
-  let stateClasses = "border-2 border-slate-300/40 shadow-md";
+  let stateClasses = "border-2 pw-border shadow-md";
   if (isSelected) {
     stateClasses =
       "border-amber-400 ring-4 ring-amber-400/60 shadow-xl -translate-y-3";

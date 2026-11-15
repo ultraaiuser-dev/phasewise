@@ -1,0 +1,10 @@
+.git
+node_modules
+**/node_modules
+**/dist
+coverage
+test-results
+outputs
+.env
+**/.env
+**/*.local

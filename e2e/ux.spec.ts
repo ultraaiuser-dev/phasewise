@@ -34,7 +34,7 @@ for (const mobile of [false, true])
     page.on("pageerror", (e) => errors.push(e.message));
     await tourToBuilder(page);
     await page.screenshot({
-      path: `docs/screenshots/tour-builder-${mobile ? "phone" : "desktop"}.png`,
+      path: `outputs/screenshots/tour-builder-${mobile ? "phone" : "desktop"}.png`,
     });
     await expect(page.getByTestId("confirm-lay-down")).toBeDisabled();
     await page.getByTestId("suggest-melds").click();
@@ -48,13 +48,13 @@ for (const mobile of [false, true])
     await page.getByTestId("confirm-lay-down").click();
     await tapCard(page, /7 of/);
     await page
-      .locator(".table-melds")
+      .locator(".owner-meld-list")
       .getByTestId("meld-tour-run")
       .getByRole("button")
       .click();
     await tapCard(page, /Wild card/);
     await page
-      .locator(".table-melds")
+      .locator(".owner-meld-list")
       .getByTestId("meld-tour-run")
       .getByRole("button")
       .click();
@@ -70,7 +70,7 @@ for (const mobile of [false, true])
       .click();
     await tapCard(page, /4 of/);
     await page
-      .locator(".table-melds")
+      .locator(".owner-meld-list")
       .getByTestId("meld-tour-set")
       .getByRole("button")
       .click();
@@ -87,7 +87,7 @@ for (const mobile of [false, true])
       .click();
     await tapCard(page, /4 of/);
     await page
-      .locator(".table-melds")
+      .locator(".owner-meld-list")
       .getByTestId("meld-tour-set")
       .getByRole("button")
       .click();
@@ -101,7 +101,7 @@ for (const mobile of [false, true])
     ).toBeVisible();
     await page.waitForTimeout(450);
     await page.screenshot({
-      path: `docs/screenshots/tour-scoring-${mobile ? "phone" : "desktop"}.png`,
+      path: `outputs/screenshots/tour-scoring-${mobile ? "phone" : "desktop"}.png`,
     });
     await page
       .getByRole("button", { name: "Play a practice game", exact: true })
@@ -236,7 +236,7 @@ test("the real table tour is completable with the keyboard alone", async ({
       .press("Enter");
   const meld = (id: string) =>
     page
-      .locator(".table-melds")
+      .locator(".owner-meld-list")
       .getByTestId(`meld-${id}`)
       .getByRole("button")
       .press("Enter");

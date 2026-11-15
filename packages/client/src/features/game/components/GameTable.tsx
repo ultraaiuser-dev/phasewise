@@ -1,19 +1,23 @@
+import { useShallow } from "zustand/react/shallow";
+import { useTableLayout } from "../layout/useTableLayout.js";
+import { TableArena } from "../layout/TableArena.js";
 import { TurnClock } from "./TurnClock.js";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { LayoutGroup, MotionConfig, useReducedMotion } from "framer-motion";
 import {
   canHandSatisfyPhase,
   getCardsContributingToPhase,
   getPhaseDefinition,
   Meld,
-  validateHit,
+  getHitOptions,
+  HitOption,
 } from "@phasewise/shared";
-import { useGameStore } from "../stores/gameStore.js";
+import { useGameStore } from "../../../stores/gameStore.js";
 import { Hand } from "./Hand.js";
-import { Piles, Seat, MeldGroup } from "./TablePieces.js";
+import { Piles } from "./TablePieces.js";
 import { CoachStrip, getPhaseProgress, usefulDiscard } from "./CoachStrip.js";
-import { Toast } from "./Toast.js";
-import { AnimationLayer } from "./table/AnimationLayer.js";
+import { Toast } from "../../../components/Toast.js";
+import { AnimationLayer } from "../motion/AnimationLayer.js";
 const LayDownModal = lazy(() =>
   import("./LayDownModal.js").then((m) => ({ default: m.LayDownModal })),
 );
@@ -29,17 +33,43 @@ const GameOverModal = lazy(() =>
   import("./GameOverModal.js").then((m) => ({ default: m.GameOverModal })),
 );
 const Settings = lazy(() =>
-  import("./Settings.js").then((m) => ({ default: m.Settings })),
+  import("../../settings/Settings.js").then((m) => ({ default: m.Settings })),
 );
 const SpotlightTour = lazy(() =>
-  import("../tutorial/SpotlightTour.js").then((m) => ({
+  import("../../../tutorial/SpotlightTour.js").then((m) => ({
     default: m.SpotlightTour,
   })),
 );
 
 export const GameTable = () => {
-  const s = useGameStore();
+  const s = useGameStore(
+    useShallow((s) => ({
+      assistMode: s.assistMode,
+      botBusy: s.botBusy,
+      clearSelection: s.clearSelection,
+      discardCard: s.discardCard,
+      drawDeck: s.drawDeck,
+      drawDiscard: s.drawDiscard,
+      gameState: s.gameState,
+      hitMeld: s.hitMeld,
+      layDownModalOpen: s.layDownModalOpen,
+      motionEnabled: s.motionEnabled,
+      pendingAction: s.pendingAction,
+      playerId: s.playerId,
+      scoreboardOpen: s.scoreboardOpen,
+      selectedCardIds: s.selectedCardIds,
+      setIllegalMoveError: s.setIllegalMoveError,
+      setLayDownModalOpen: s.setLayDownModalOpen,
+      sortHandByColor: s.sortHandByColor,
+      sortHandByNumber: s.sortHandByNumber,
+      startTutorial: s.startTutorial,
+      toggleAssistMode: s.toggleAssistMode,
+      toggleCardSelection: s.toggleCardSelection,
+      tourStep: s.tourStep,
+    })),
+  );
   const state = s.gameState;
+  const layout = useTableLayout();
   const reduced = useReducedMotion();
   const motion = s.motionEnabled && !reduced;
   const [settings, setSettings] = useState(false);
@@ -48,7 +78,7 @@ export const GameTable = () => {
   const [hitChoice, setHitChoice] = useState<{
     meld: Meld;
     id: string;
-    values: number[];
+    options: HitOption[];
   } | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const lastTourStep = useRef(s.tourStep);
@@ -68,20 +98,55 @@ export const GameTable = () => {
   const myTurn =
     state?.status === "playing" &&
     state.currentTurnPlayerId === s.playerId &&
-    !s.botBusy;
+    !s.botBusy &&
+    !s.pendingAction;
   const phase = getPhaseDefinition(Math.min(me?.phase || 1, 10))!;
   const selected = state?.myHand.find((c) => c.id === s.selectedCardIds[0]);
-  const helpful = new Set(
-    state && !me?.hasLaidDownPhase
-      ? getCardsContributingToPhase(state.myHand, phase.number)
-      : [],
+  const helpful = useMemo(
+    () =>
+      new Set(
+        state && !me?.hasLaidDownPhase
+          ? getCardsContributingToPhase(state.myHand, phase.number)
+          : [],
+      ),
+    [state?.myHand, me?.hasLaidDownPhase, phase.number],
   );
-  const satisfaction = state
-    ? canHandSatisfyPhase(state.myHand, phase.number)
-    : { satisfied: false };
+  const satisfaction = useMemo(
+    () =>
+      state
+        ? canHandSatisfyPhase(state.myHand, phase.number)
+        : { satisfied: false },
+    [state?.myHand, phase.number],
+  );
   const top = state?.discardPile.at(-1);
+  const recommended = useMemo(
+    () =>
+      state && me
+        ? usefulDiscard(state.myHand, phase.number, me.hasLaidDownPhase)
+        : undefined,
+    [state?.myHand, phase.number, me?.hasLaidDownPhase],
+  );
+  const discardHelps = useMemo(
+    () =>
+      !!(
+        state &&
+        top &&
+        top.type !== "skip" &&
+        !me?.hasLaidDownPhase &&
+        !satisfaction.satisfied &&
+        canHandSatisfyPhase([...state.myHand, top], phase.number).satisfied
+      ),
+    [
+      state?.myHand,
+      top,
+      me?.hasLaidDownPhase,
+      satisfaction.satisfied,
+      phase.number,
+    ],
+  );
   const reject = (message: string) => s.setIllegalMoveError(message);
   const discard = (id = s.selectedCardIds[0], confirmed = false) => {
+    if (s.pendingAction) return;
     if (!myTurn)
       return reject(
         "Wait for your turn. You can arrange your hand while you wait.",
@@ -105,6 +170,7 @@ export const GameTable = () => {
     s.discardCard(id);
   };
   const hit = (meld: Meld, id = s.selectedCardIds[0]) => {
+    if (s.pendingAction) return;
     if (!myTurn || state?.turnStage !== "action")
       return reject("Draw a card on your turn before adding to a meld.");
     if (!me?.hasLaidDownPhase)
@@ -113,20 +179,31 @@ export const GameTable = () => {
       );
     const card = state.myHand.find((c) => c.id === id);
     if (!card) return reject("Tap a card first, then choose a glowing meld.");
-    const check = validateHit(meld, card, true);
-    if (!check.valid) return reject(check.error.message);
-    if (card.type === "wild" && meld.type === "run") {
-      const values = [
-        (meld.minRunValue || 1) - 1,
-        (meld.maxRunValue || 12) + 1,
-      ].filter(
-        (value) =>
-          validateHit(meld, card, true, { representedValue: value }).valid,
+    const options = getHitOptions(
+      meld,
+      card,
+      true,
+      state.settings.allowRunWildMove === true,
+    );
+    if (!options.length)
+      return reject(
+        "That card cannot be added to this meld. Replace a matching Wild or extend the run.",
       );
-      setHitChoice({ meld, id, values });
+    if (
+      options.length > 1 ||
+      options[0].moveWildCardId ||
+      (card.type === "wild" && meld.type === "run")
+    ) {
+      setHitChoice({ meld, id, options });
       return;
     }
-    s.hitMeld(meld.id, id);
+    s.hitMeld(
+      meld.id,
+      id,
+      options[0].representedValue,
+      options[0].representedColor,
+      options[0],
+    );
   };
   const canHit = (meld: Meld) =>
     !!(
@@ -134,9 +211,20 @@ export const GameTable = () => {
       state?.turnStage === "action" &&
       me?.hasLaidDownPhase &&
       selected &&
-      validateHit(meld, selected, true).valid
+      getHitOptions(
+        meld,
+        selected,
+        true,
+        state.settings.allowRunWildMove === true,
+      ).length
     );
+  useEffect(() => {
+    setHitChoice(null);
+    setSkip(null);
+    setConfirm(null);
+  }, [state?.version, state?.roomId, selected?.id]);
   const draw = (discardPile = false) => {
+    if (s.pendingAction) return;
     if (!myTurn) return reject("Wait for your turn before drawing.");
     if (state?.turnStage !== "draw")
       return reject(
@@ -184,17 +272,6 @@ export const GameTable = () => {
   });
   if (!state || !me) return null;
   const others = state.players.filter((p) => p.id !== s.playerId);
-  const recommended = usefulDiscard(
-    state.myHand,
-    phase.number,
-    me.hasLaidDownPhase,
-  );
-  const discardHelps =
-    top &&
-    top.type !== "skip" &&
-    !me.hasLaidDownPhase &&
-    canHandSatisfyPhase([...state.myHand, top], phase.number).satisfied &&
-    !satisfaction.satisfied;
   const hitTarget = selected && state.tableMelds.find(canHit);
   const coachTarget =
     !s.assistMode || !myTurn
@@ -220,11 +297,13 @@ export const GameTable = () => {
   return (
     <MotionConfig
       reducedMotion={motion ? "never" : "always"}
-      transition={{ duration: motion ? 0.3 : 0 }}
+      transition={{ duration: motion ? 0.18 : 0 }}
     >
       <LayoutGroup>
         <div
           className="game-table"
+          data-layout={layout}
+          aria-busy={!!s.pendingAction}
           data-tour-active={s.tourStep !== null ? "true" : undefined}
           data-motion={motion ? "on" : "off"}
           data-testid="game-table"
@@ -254,71 +333,32 @@ export const GameTable = () => {
               </button>
             </div>
           </header>
-          <div className="table-arena" data-players={state.players.length}>
-            <section className="opponent-seats" aria-label="Opponents">
-              {others.map((p, index) => (
-                <div
-                  key={p.id}
-                  className={`seat-position seat-position-${index}`}
-                >
-                  <Seat
-                    player={p}
-                    active={state.currentTurnPlayerId === p.id}
-                    melds={state.tableMelds.filter((m) => m.ownerId === p.id)}
-                    onHit={hit}
-                    canHit={canHit}
-                  />
-                </div>
-              ))}
-            </section>
-            <main className="center-table">
-              <div
-                className={`turn-caption ${myTurn ? "your-turn" : ""}`}
-                data-testid={myTurn ? "turn-banner" : "waiting-banner"}
-              >
-                <TurnClock
-                  seconds={state.settings.turnTimerSeconds}
-                  turn={`${state.currentTurnPlayerId}-${state.roundNumber}`}
-                />
-                {myTurn
-                  ? `Your Turn: ${state.turnStage === "draw" ? "Draw a card" : "Play Melds / Discard"}`
-                  : `${state.players.find((p) => p.id === state.currentTurnPlayerId)?.name} is thinking…`}
-              </div>
-              <Piles
-                count={state.drawPileCount}
-                top={top}
-                drawDeck={() => draw()}
-                drawDiscard={() => draw(true)}
-                onDiscard={discard}
-                hasSelection={
-                  !!selected && myTurn && state.turnStage === "action"
-                }
-                coach={coachTarget}
+          <TableArena state={state} layout={layout} onHit={hit} canHit={canHit}>
+            <div
+              className={`turn-caption ${myTurn ? "your-turn" : ""}`}
+              data-testid={myTurn ? "turn-banner" : "waiting-banner"}
+            >
+              <TurnClock
+                seconds={state.settings.turnTimerSeconds}
+                turn={`${state.currentTurnPlayerId}-${state.roundNumber}`}
               />
-              <div className="table-melds" aria-label="Table melds">
-                {state.tableMelds.length ? (
-                  state.tableMelds.map((m) => (
-                    <MeldGroup
-                      key={m.id}
-                      meld={m}
-                      owner={
-                        state.players.find((p) => p.id === m.ownerId)?.name ||
-                        "You"
-                      }
-                      onHit={hit}
-                      canHit={canHit(m)}
-                    />
-                  ))
-                ) : (
-                  <p className="empty-table">
-                    Build your phase.
-                    <br />
-                    <span>Your melds will live here.</span>
-                  </p>
-                )}
-              </div>
-            </main>
-          </div>
+              {myTurn
+                ? `Your Turn: ${state.turnStage === "draw" ? "Draw a card" : "Play Melds / Discard"}`
+                : `${state.players.find((p) => p.id === state.currentTurnPlayerId)?.name} is thinking…`}
+            </div>
+            <Piles
+              canDraw={!!myTurn && state.turnStage === "draw"}
+              count={state.drawPileCount}
+              top={top}
+              drawDeck={() => draw()}
+              drawDiscard={() => draw(true)}
+              onDiscard={discard}
+              hasSelection={
+                !!selected && myTurn && state.turnStage === "action"
+              }
+              coach={coachTarget}
+            />
+          </TableArena>
           <footer className="player-area">
             <section className="phase-panel panel" data-testid="phase-panel">
               <div>
@@ -358,20 +398,25 @@ export const GameTable = () => {
               onDiscard={discard}
             />
             <nav className="action-bar panel" aria-label="Turn actions">
-              <span className="action-status">
-                {!myTurn
-                  ? "Watching the table"
-                  : state.turnStage === "draw"
-                    ? "Start with a draw"
-                    : selected
-                      ? "One card lifted"
-                      : "Tap a card to lift it"}
+              <span className="action-status" role="status">
+                {s.pendingAction
+                  ? s.pendingAction.resynchronizing
+                    ? "Refreshing table…"
+                    : "Playing…"
+                  : !myTurn
+                    ? "Watching the table"
+                    : state.turnStage === "draw"
+                      ? "Start with a draw"
+                      : selected
+                        ? "One card lifted"
+                        : "Tap a card to lift it"}
               </span>
               {state.turnStage === "draw" ? (
                 <button
                   className="primary"
                   data-testid="action-draw"
                   aria-disabled={!myTurn}
+                  disabled={!myTurn}
                   onClick={() => draw()}
                 >
                   Draw a card
@@ -381,6 +426,7 @@ export const GameTable = () => {
                   className={coachTarget === "lay-down" ? "coach-target" : ""}
                   data-testid="lay-down"
                   aria-disabled={!myTurn || me.hasLaidDownPhase}
+                  disabled={!myTurn || me.hasLaidDownPhase}
                   onClick={openBuilder}
                 >
                   Lay down
@@ -392,6 +438,7 @@ export const GameTable = () => {
                 aria-disabled={
                   !myTurn || state.turnStage !== "action" || !selected
                 }
+                disabled={!myTurn || state.turnStage !== "action" || !selected}
                 onClick={() => discard()}
               >
                 Discard Selected
@@ -427,7 +474,7 @@ export const GameTable = () => {
             </div>
           )}
           <Toast />
-          <AnimationLayer state={state} enabled={!!motion} />
+          <AnimationLayer state={state} enabled={!!motion} layout={layout} />
           {confirm && (
             <div className="dialog-shade">
               <section
@@ -487,23 +534,52 @@ export const GameTable = () => {
                 className="panel choice-dialog"
                 data-testid="hit-end-picker"
               >
-                <h2>Where should your Wild go?</h2>
+                <h2>
+                  {hitChoice.options[0]?.moveWildCardId
+                    ? "Replace and move this Wild"
+                    : "Where should your Wild go?"}
+                </h2>
                 <p>Only values that extend this run are available.</p>
-                {hitChoice.values.map((v) => (
-                  <button
-                    key={v}
-                    data-testid={`hit-value-${v}`}
-                    onClick={() => {
-                      s.hitMeld(hitChoice.meld.id, hitChoice.id, v);
-                      setHitChoice(null);
-                    }}
-                  >
-                    {v < (hitChoice.meld.minRunValue || 1)
-                      ? "Left end"
-                      : "Right end"}{" "}
-                    · Wild = {v}
-                  </button>
-                ))}
+                {hitChoice.options.map((option) => {
+                  const v =
+                    option.wildDestinationValue ?? option.representedValue!;
+                  const preview = hitChoice.meld.cards.map((c) =>
+                    c.cardId === option.moveWildCardId
+                      ? String(selected?.value)
+                      : c.cardId.startsWith("wild-")
+                        ? `W(${c.representedValue})`
+                        : String(c.representedValue),
+                  );
+                  if (v < (hitChoice.meld.minRunValue || 1))
+                    preview.unshift(`W(${v})`);
+                  else preview.push(`W(${v})`);
+                  return (
+                    <button
+                      key={v}
+                      data-testid={`hit-value-${v}`}
+                      onClick={() => {
+                        s.hitMeld(
+                          hitChoice.meld.id,
+                          hitChoice.id,
+                          option.representedValue,
+                          option.representedColor,
+                          option,
+                        );
+                        setHitChoice(null);
+                      }}
+                    >
+                      {v < (hitChoice.meld.minRunValue || 1)
+                        ? "Left end"
+                        : "Right end"}{" "}
+                      · Wild = {v}
+                      {option.moveWildCardId && (
+                        <span className="wild-preview">
+                          Play {preview.join(" – ")}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
                 <button onClick={() => setHitChoice(null)}>Cancel</button>
               </section>
             </div>

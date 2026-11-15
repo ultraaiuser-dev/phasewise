@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { animate, useReducedMotion } from "framer-motion";
-import { useGameStore } from "../stores/gameStore.js";
+import { useGameStore } from "../../../stores/gameStore.js";
 export function ScoreTally({ from, to }: { from: number; to: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const enabled = useGameStore((s) => s.motionEnabled);

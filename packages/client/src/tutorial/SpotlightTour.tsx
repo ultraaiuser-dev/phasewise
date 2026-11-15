@@ -48,7 +48,7 @@ const steps = [
   },
   {
     title: "Choose your Wild’s end",
-    text: "Lift the Wild and add it to the run. You choose its valid value at the left or right end. A Wild never silently chooses an end for you.",
+    text: "Lift the Wild and add it to the run. You choose its valid value at the left or right end. A Wild never silently chooses an end for you. With the house rule on, a matching natural can also replace a Wild already in a run and move that particular Wild to a free end.",
     target:
       '[data-testid="hand"], [data-testid="meld-tour-run"], [data-testid="hit-end-picker"]',
   },

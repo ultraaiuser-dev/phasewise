@@ -1,5 +1,6 @@
-import { useGameStore } from "../stores/gameStore.js";
-import { Glossary } from "./Glossary.js";
+import { LayoutSelector, ThemeSelector } from "./PresentationControls.js";
+import { useGameStore } from "../../stores/gameStore.js";
+import { Glossary } from "../../components/Glossary.js";
 export function Settings({
   close,
   onTour,
@@ -25,17 +26,8 @@ export function Settings({
             ×
           </button>
         </header>
-        <label>
-          Theme
-          <select
-            value={s.theme}
-            onChange={(e) => s.setTheme(e.target.value as typeof s.theme)}
-          >
-            <option value="dark">Evening</option>
-            <option value="light">Daylight</option>
-            <option value="high-contrast">High contrast</option>
-          </select>
-        </label>
+        <LayoutSelector />
+        <ThemeSelector />
         <button
           aria-pressed={s.motionEnabled}
           data-testid="motion-toggle"

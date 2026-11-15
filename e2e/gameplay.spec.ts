@@ -76,17 +76,8 @@ test.describe("Phasewise E2E Tests", () => {
 
     expect(found).toBe(true);
 
-    // Active player attempts an illegal move: discarding before drawing!
-    await activePage.getByTestId("discard-selected").click({ force: true });
-
-    // Should display human-friendly illegal move error toast
-    await expect(
-      activePage
-        .getByTestId("error-toast")
-        .getByText("You must draw a card before you can discard.", {
-          exact: true,
-        }),
-    ).toBeVisible();
+    // Illegal actions are disabled before any network round trip.
+    await expect(activePage.getByTestId("discard-selected")).toBeDisabled();
 
     // Now active player performs legal draw from deck
     await activePage.click('[aria-label*="Draw Pile"]');

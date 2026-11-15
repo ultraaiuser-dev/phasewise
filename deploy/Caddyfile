@@ -1,0 +1,4 @@
+{$PHASEWISE_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy game:3001
+}

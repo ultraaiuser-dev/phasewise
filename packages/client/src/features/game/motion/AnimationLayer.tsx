@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Card, ClientGameState } from "@phasewise/shared";
-import { CardView } from "../CardView.js";
-import { soundManager } from "../../audio/soundManager.js";
+import { CardView } from "../../../components/CardView.js";
+import { soundManager } from "../../../audio/soundManager.js";
 
 type Rect = { x: number; y: number; width: number; height: number };
 type Travel = {
@@ -34,9 +34,11 @@ const measure = (): Map<string, Rect> => {
 export function AnimationLayer({
   state,
   enabled,
+  layout,
 }: {
   state: ClientGameState;
   enabled: boolean;
+  layout: string;
 }) {
   const previous = useRef<ClientGameState | null>(null);
   const rects = useRef(new Map<string, Rect>());
@@ -44,7 +46,17 @@ export function AnimationLayer({
   const [travels, setTravels] = useState<Travel[]>([]);
   const [skip, setSkip] = useState("");
   useEffect(() => {
+    const reset = () => {
+      setTravels([]);
+      rects.current = measure();
+    };
+    reset();
+    window.addEventListener("resize", reset);
+    return () => window.removeEventListener("resize", reset);
+  }, [layout]);
+  useEffect(() => {
     const prev = previous.current;
+    if (prev?.roomId !== state.roomId) rects.current.clear();
     const before = rects.current;
     const after = measure();
     const events: Travel[] = [];
@@ -72,17 +84,7 @@ export function AnimationLayer({
     };
     if (deal) {
       state.players.forEach((p, seat) => {
-        for (let i = 0; i < p.cardCount; i++) {
-          const mine = p.id === state.myPlayerId;
-          const card = mine ? state.myHand[i] : undefined;
-          add(
-            "deck",
-            card?.id || `seat-${p.id}`,
-            card,
-            (i * state.players.length + seat) * 0.06,
-            mine,
-          );
-        }
+        add("deck", `seat-${p.id}`, undefined, seat * 0.07);
       });
       soundManager.playDeal();
     } else {
@@ -163,7 +165,7 @@ export function AnimationLayer({
               { opacity: 0.7, transform: "scale(1.01)" },
               { opacity: 1, transform: "scale(1)" },
             ],
-            { duration: 700 },
+            { duration: 240 },
           );
           void import("canvas-confetti").then(({ default: confetti }) =>
             confetti({
@@ -184,7 +186,7 @@ export function AnimationLayer({
       }
     }
     if (events.length)
-      setTravels((current) => [...current, ...events].slice(-72));
+      setTravels((current) => [...current, ...events].slice(-18));
     if (!enabled) setTravels([]);
     previous.current = state;
     rects.current = after;
@@ -220,7 +222,7 @@ export function AnimationLayer({
               opacity: [0.95, 1, 0],
               scale: 1,
             }}
-            transition={{ duration: 0.4, delay: t.delay, ease: "easeOut" }}
+            transition={{ duration: 0.2, delay: t.delay, ease: "easeOut" }}
             onAnimationComplete={() =>
               setTravels((ts) => ts.filter((x) => x.id !== t.id))
             }

@@ -1,0 +1,768 @@
+.game-table {
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
+  max-width: 1800px;
+  margin: auto;
+  padding: 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  user-select: none;
+  color: var(--ink);
+  background: var(--canvas);
+}
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 12px;
+  flex-shrink: 0;
+}
+.table-header > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.wordmark {
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+.wordmark span {
+  color: var(--accent);
+}
+.table-header small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.header-actions {
+  display: flex;
+  gap: 6px;
+}
+.table-arena {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.turn-order {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 12px;
+}
+.layout-table {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(120px, 1fr) auto;
+  gap: 6px;
+  overflow: auto;
+  min-height: 0;
+  border: 2px solid var(--rim);
+  border-radius: 55px;
+  background: var(--felt);
+  box-shadow: inset 0 0 0 7px var(--canvas);
+  padding: 12px;
+}
+.table-stations {
+  min-width: 0;
+}
+.layout-table .table-stations {
+  display: contents;
+}
+.layout-table .turn-order {
+  grid-column: 1/-1;
+  grid-row: 1;
+}
+.player-station {
+  min-width: 0;
+}
+.layout-table .player-station {
+  position: static;
+  width: auto;
+  max-width: none;
+  transform: none;
+  z-index: 2;
+}
+.layout-table .station-south {
+  grid-column: 2/5;
+  grid-row: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-direction: row;
+}
+.layout-table .station-south > .seat {
+  min-width: 150px;
+}
+.station-north {
+  grid-column: 3;
+  grid-row: 2;
+}
+.station-north-west {
+  grid-column: 1/3;
+  grid-row: 2;
+}
+.station-north-east {
+  grid-column: 4/6;
+  grid-row: 2;
+}
+.station-west {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: center;
+}
+.station-east {
+  grid-column: 5;
+  grid-row: 3;
+  align-self: center;
+}
+.layout-table[data-players="2"] .station-north,
+.layout-table[data-players="4"] .station-north {
+  grid-column: 2/5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.layout-table[data-players="2"] .station-north > .seat,
+.layout-table[data-players="4"] .station-north > .seat {
+  min-width: 150px;
+}
+.owner-meld-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+.owner-meld-strip .owner-meld-list {
+  padding: 3px;
+  max-height: 58px;
+  flex-direction: row;
+  border: 0;
+  min-width: 0;
+}
+.mini-meld {
+  padding: 3px;
+  min-height: 44px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.mini-meld .meld-label {
+  display: none;
+}
+.mini-meld .meld-cards > div + div {
+  margin-left: -15px;
+}
+.game-table .expand-melds {
+  padding: 4px;
+  flex-shrink: 0;
+}
+.seat {
+  position: relative;
+  padding: 8px 10px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.seat-title,
+.seat-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+.seat-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.seat-number {
+  opacity: 0.7;
+  font-size: 10px;
+}
+.phase-badge {
+  font:
+    10px "JetBrains Mono",
+    monospace;
+  padding: 2px 4px;
+  background: var(--surface2);
+  border-radius: 4px;
+}
+.seat-details {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.card-back-stack {
+  border: 1px solid var(--rim);
+  background: var(--back);
+  color: #fff;
+  border-radius: 3px;
+  min-width: 15px;
+  height: 20px;
+  text-align: center;
+}
+.seat-active {
+  border: 2px solid var(--accent);
+  padding: 7px 9px;
+}
+.seat-highlight {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.cards-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.active-label {
+  display: block;
+  color: var(--accent);
+  font-size: 10px;
+}
+.away,
+.skip-label {
+  font-size: 10px;
+  color: var(--muted);
+}
+.owner-melds {
+  margin: 3px 0;
+  min-width: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+}
+.owner-melds summary {
+  cursor: pointer;
+  font-size: 10px;
+  padding: 5px 7px;
+  min-height: 28px;
+  color: var(--muted);
+}
+.owner-meld-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 125px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.owner-meld-list .meld-group {
+  flex-shrink: 0;
+}
+.meld-cards {
+  overflow-x: auto;
+}
+.meld-cards > div {
+  flex-shrink: 0;
+}
+.game-table .meld-label {
+  min-height: 44px;
+  font-size: 10px;
+}
+.layout-table .owner-meld-list {
+  max-height: 100px;
+}
+.layout-table .center-table {
+  position: static;
+  grid-column: 2/5;
+  grid-row: 3;
+  min-height: 120px;
+  padding: 6px 0;
+}
+.center-table {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.turn-caption {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.your-turn {
+  color: var(--accent);
+  font-weight: 700;
+}
+.piles {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  justify-content: center;
+  flex-shrink: 0;
+  --hand-w: 62px;
+  --hand-h: 88px;
+}
+.game-table .deck {
+  width: var(--hand-w);
+  height: var(--hand-h);
+  padding: 4px;
+  border: 2px solid var(--rim);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--back) 0 7px,
+    var(--rim) 7px 8px
+  );
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border-radius: 10px;
+}
+.deck-mark {
+  font-size: 28px;
+}
+.deck small {
+  font-size: 9px;
+}
+.pile-stack {
+  box-shadow:
+    2px 2px 0 var(--rim),
+    4px 4px 0 var(--back);
+}
+.game-table .discard-top {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: block;
+  border-radius: 10px;
+}
+.discard-zone {
+  position: relative;
+}
+.empty-pile {
+  width: var(--hand-w);
+  height: var(--hand-h);
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--edge);
+}
+.game-table .discard-at-pile {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.empty-table {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  margin: 3px 0;
+}
+.empty-table span {
+  font-size: 10px;
+}
+.player-area {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.layout-compact {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.layout-compact .table-stations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5px;
+}
+.layout-compact .player-station {
+  position: static;
+  transform: none;
+  flex: 1 1 140px;
+}
+.layout-compact .center-table {
+  order: -1;
+  flex: 0 0 auto;
+}
+.layout-compact .turn-order {
+  order: -2;
+}
+.layout-compact .owner-meld-list {
+  max-height: 140px;
+}
+.layout-compact .seat-details {
+  display: flex;
+}
+.layout-compact .piles {
+  --hand-w: 44px;
+  --hand-h: 62px;
+}
+.layout-compact .empty-table {
+  display: none;
+}
+.layout-compact .discard-at-pile,
+.game-table[data-tour-active="true"] .discard-at-pile {
+  display: none;
+}
+@media (min-width: 1100px) and (min-height: 800px) {
+  :root {
+    --hand-w: 86px;
+    --hand-h: 122px;
+    --table-w: 44px;
+    --table-h: 62px;
+  }
+  .layout-table {
+    border-radius: 75px;
+  }
+
+  .layout-table .owner-meld-list {
+    max-height: 150px;
+  }
+}
+@media (min-width: 768px) and (min-height: 600px) {
+  .coach-strip {
+    padding: 6px 10px;
+  }
+  .coach-strip > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .coach-strip strong {
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .coach-strip p {
+    font-size: 11px;
+  }
+  .coach-icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+  .phase-panel {
+    padding: 6px 12px;
+  }
+  .hand-row {
+    height: calc(var(--hand-h) + 18px);
+    padding-top: 14px;
+  }
+  .hand-item {
+    top: 16px;
+  }
+}
+@media (min-width: 1100px) and (min-height: 900px) {
+  .piles {
+    --hand-w: 72px;
+    --hand-h: 102px;
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --hand-w: 56px;
+    --hand-h: 80px;
+    --table-w: 34px;
+    --table-h: 48px;
+  }
+  .game-table {
+    padding: 6px;
+    gap: 5px;
+  }
+  .table-header {
+    padding: 3px 8px;
+  }
+  .wordmark {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+  .table-header small {
+    font-size: 9px;
+  }
+  .game-table .header-actions button {
+    font-size: 10px;
+    padding: 5px 8px;
+  }
+  .phase-panel {
+    padding: 6px 9px;
+    display: block;
+  }
+  .phase-panel > div {
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .phase-panel span,
+  .phase-panel p {
+    font-size: 10px;
+  }
+  .coach-strip {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  .coach-strip strong {
+    display: block;
+    font-size: 8px;
+  }
+  .coach-strip p {
+    font-size: 10px;
+  }
+  .coach-icon {
+    display: none;
+  }
+  .action-status {
+    display: none;
+  }
+  .action-bar {
+    padding: 4px 6px;
+  }
+  .action-bar button {
+    flex: 1;
+    font-size: 11px;
+  }
+  .action-caption {
+    font-size: 9px;
+  }
+  .hand-toolbar {
+    min-height: 44px;
+    height: auto;
+  }
+  .layout-compact .player-station {
+    flex-basis: 100px;
+  }
+  .layout-table {
+    border-radius: 25px;
+    min-height: 0;
+    grid-template-columns: repeat(5, minmax(50px, 1fr));
+    gap: 4px;
+  }
+
+  .layout-table .seat {
+    padding: 5px;
+  }
+  .layout-table .seat-title strong {
+    font-size: 10px;
+  }
+  .layout-table .seat-details {
+    font-size: 8px;
+    flex-wrap: wrap;
+  }
+  .layout-table .owner-meld-list {
+    max-height: 68px;
+  }
+  .layout-table .center-table {
+    min-height: 110px;
+  }
+  .layout-table .piles {
+    gap: 10px;
+    --hand-w: 38px;
+    --hand-h: 54px;
+  }
+  .layout-table .turn-caption {
+    font-size: 9px;
+  }
+  .layout-table .empty-table {
+    display: none;
+  }
+  .layout-table .owner-melds summary {
+    font-size: 9px;
+  }
+  .layout-table .meld-label {
+    font-size: 9px;
+  }
+  .layout-table .station-south {
+    grid-column: 1/-1;
+    flex-wrap: wrap;
+  }
+  .layout-table .owner-meld-strip .owner-meld-list {
+    overflow-x: auto;
+  }
+  .builder-sheet {
+    padding: 10px;
+    max-height: 75dvh;
+    gap: 6px;
+  }
+  .builder-sheet h2 {
+    font-size: 16px;
+  }
+  .builder-sheet header p {
+    font-size: 10px;
+  }
+  .builder-slots {
+    max-height: 190px;
+  }
+  .slot-cards > div + div {
+    margin-left: -12px;
+  }
+  .slot-message {
+    font-size: 9px;
+  }
+}
+@media (max-height: 480px) {
+  :root {
+    --hand-w: 48px;
+    --hand-h: 68px;
+  }
+  .game-table {
+    padding: 4px 8px;
+    gap: 3px;
+  }
+  .table-arena {
+    position: absolute;
+    left: 8px;
+    top: 65px;
+    width: 44%;
+    bottom: 8px;
+  }
+  .player-area {
+    margin-left: 46%;
+    flex: 1;
+    justify-content: flex-end;
+    gap: 3px;
+  }
+  .phase-panel {
+    padding: 5px;
+    display: block;
+  }
+  .phase-panel p,
+  .action-status {
+    display: none;
+  }
+  .coach-strip {
+    padding: 4px 6px;
+  }
+  .coach-strip p {
+    font-size: 10px;
+  }
+  .coach-icon {
+    display: none;
+  }
+  .action-bar {
+    padding: 3px;
+  }
+  .action-bar button {
+    font-size: 10px;
+  }
+  .builder-sheet {
+    left: auto;
+    right: 6px;
+    transform: none;
+    width: 54%;
+    max-height: 96dvh;
+    padding: 8px;
+    gap: 4px;
+  }
+  .builder-sheet header p {
+    display: none;
+  }
+  .builder-slots {
+    max-height: 150px;
+  }
+}
+/* The tour reserves its own area without obscuring live controls. */
+.tour-bubble {
+  bottom: auto;
+}
+.game-table[data-tour-active="true"] .table-arena {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+}
+.game-table[data-tour-active="true"] .table-stations {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: auto;
+  order: 2;
+}
+.game-table[data-tour-active="true"] .player-station {
+  position: static;
+  transform: none;
+  width: auto;
+  flex: 1;
+  max-width: none;
+}
+.game-table[data-tour-active="true"] .player-station .seat {
+  display: none;
+}
+.game-table[data-tour-active="true"] .center-table {
+  position: static;
+  flex: 0 0 auto;
+  width: 100%;
+}
+.game-table[data-tour-active="true"] .owner-meld-list {
+  max-height: 110px;
+}
+.game-table[data-tour-active="true"] .owner-melds summary {
+  display: none;
+}
+.game-table[data-tour-active="true"] .empty-table {
+  display: none;
+}
+@media (min-width: 900px) {
+  .tour-bubble {
+    left: 22px;
+    top: 160px;
+    transform: none;
+    width: 285px;
+  }
+}
+@media (max-width: 899px) and (min-height: 481px) {
+  .tour-bubble {
+    top: 65px;
+    padding: 10px;
+  }
+  .tour-bubble h2 {
+    font-size: 14px;
+  }
+  .tour-bubble p {
+    font-size: 10px;
+    margin: 4px 0;
+  }
+  .game-table[data-tour-active="true"] .table-arena {
+    padding-top: 175px;
+  }
+  .game-table[data-tour-active="true"] .table-stations {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .game-table[data-tour-active="true"] .coach-strip,
+  .game-table[data-tour-active="true"] .hand-toolbar {
+    display: none;
+  }
+  .game-table[data-tour-active="true"] .builder-sheet {
+    max-height: calc(100dvh - 255px);
+  }
+  .game-table[data-tour-active="true"] .builder-sheet header p {
+    display: none;
+  }
+  .game-table[data-tour-active="true"] [aria-labelledby="round-summary-title"] {
+    top: 245px;
+    align-items: flex-start;
+    padding: 6px;
+  }
+  .game-table[data-tour-active="true"]
+    [aria-labelledby="round-summary-title"]
+    > div {
+    max-height: calc(100dvh - 255px);
+    padding: 16px;
+  }
+}
+@media (max-height: 480px) {
+  .tour-bubble {
+    left: auto;
+    right: 8px;
+    top: 65px;
+    transform: none;
+    width: 53%;
+    padding: 9px;
+  }
+}

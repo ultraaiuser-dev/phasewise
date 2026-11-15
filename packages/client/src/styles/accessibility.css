@@ -1,0 +1,61 @@
+button:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.card-hand,
+.card-table,
+.card-mini {
+  color: #13251c;
+  background: #fff;
+}
+.card-hand[aria-pressed="true"] {
+  overflow: visible;
+}
+.card-hand[aria-pressed="false"] {
+  overflow: hidden;
+}
+.card-hand .absolute {
+  display: none;
+}
+.card-hand[aria-pressed="true"] .absolute {
+  display: flex;
+}
+.recommended-card {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.coach-target {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.high-contrast .hittable {
+  border: 2px solid #fff;
+}
+.high-contrast .seat-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.builder-sheet .slot-heading {
+  min-height: 44px;
+}
+.game-table .hand-toolbar button {
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  animation: none !important;
+}

@@ -1,6 +1,7 @@
 import { Card, Meld } from './cards.js';
 
 export interface GameSettings {
+  allowRunWildMove?: boolean; // Missing in existing state means the original rules.
   shortGame: boolean; // Stop after Phase 5
   turnTimerSeconds: 0 | 30 | 60 | 90;
 }

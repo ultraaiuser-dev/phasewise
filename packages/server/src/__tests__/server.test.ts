@@ -3,12 +3,19 @@ import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { io as ClientSocket, Socket as ClientSocketType } from 'socket.io-client';
 import { createServer } from '../server.js';
-import { ClientGameState, ClientToServerEvents, ServerToClientEvents } from '@phasewise/shared';
+import { ClientAction, ActionResult, ClientGameState, ClientToServerEvents, ServerToClientEvents } from '@phasewise/shared';
 
 describe('Server & Socket.IO Integration Tests', () => {
   let serverInstance: ReturnType<typeof createServer>;
   let port: number;
   let serverUrl: string;
+
+  async function submit(socket: ClientSocketType, roomId: string, action: ClientAction) {
+    const room = await serverInstance.roomStore.get(roomId);
+    return new Promise<ActionResult>(resolve => socket.emit('SUBMIT_ACTION', {
+      actionId: crypto.randomUUID(), expectedVersion: room!.state.version, action
+    }, resolve));
+  }
 
   beforeAll(async () => {
     serverInstance = createServer();
@@ -102,8 +109,7 @@ describe('Server & Socket.IO Integration Tests', () => {
     expect(update2.state.players).toHaveLength(2);
     expect(update2.state.players.some(p => p.name === 'Bob')).toBe(true);
 
-    // 4. Start game
-    client1.emit('START_GAME');
+    // 4. Subscribe before submitting: broadcasts can precede the acknowledgement.
 
     const playingStatePromise1 = new Promise<{ state: ClientGameState }>(resolve => {
       client1.once('STATE_UPDATE', resolve);
@@ -111,6 +117,8 @@ describe('Server & Socket.IO Integration Tests', () => {
     const playingStatePromise2 = new Promise<{ state: ClientGameState }>(resolve => {
       client2.once('STATE_UPDATE', resolve);
     });
+
+    await submit(client1, roomId, { type: 'START_GAME' });
 
     const [playingState1, playingState2] = await Promise.all([
       playingStatePromise1,
@@ -229,7 +237,7 @@ describe('Server & Socket.IO Integration Tests', () => {
     await new Promise<void>(r => s2.emit('JOIN_ROOM', { roomId, playerName: 'H2' }, () => r()));
 
     // Start game
-    s1.emit('START_GAME');
+    await submit(s1, roomId, { type: 'START_GAME' });
     await new Promise(r => setTimeout(r, 100));
 
     // Try joining as a 3rd new player
@@ -292,7 +300,7 @@ describe('Server & Socket.IO Integration Tests', () => {
       });
     });
 
-    s1.emit('START_GAME');
+    await submit(s1, roomId, { type: 'START_GAME' });
     await startPromise;
 
     // Verify cleanup
@@ -319,7 +327,7 @@ describe('Server & Socket.IO Integration Tests', () => {
         if (update.state.status === 'playing') resolve(update);
       });
     });
-    host.emit('START_GAME');
+    await submit(host, roomId, { type: 'START_GAME' });
     expect((await firstRound).state.roundNumber).toBe(1);
 
     // Simulate the already-tested engine reaching the round summary.
@@ -328,16 +336,15 @@ describe('Server & Socket.IO Integration Tests', () => {
     room!.state.status = 'round_end';
     await serverInstance.roomStore.set(roomId, room!);
 
-    const guestError = new Promise<{ message: string }>(resolve => guest.once('ACTION_ERROR', resolve));
-    guest.emit('START_NEXT_ROUND');
-    expect((await guestError).message).toContain('host');
+    const guestError = await submit(guest, roomId, { type: 'START_NEXT_ROUND' });
+    expect(guestError.error).toContain('host');
 
     const secondRound = new Promise<{ state: ClientGameState }>(resolve => {
       host.on('STATE_UPDATE', update => {
         if (update.state.status === 'playing' && update.state.roundNumber === 2) resolve(update);
       });
     });
-    host.emit('START_NEXT_ROUND');
+    await submit(host, roomId, { type: 'START_NEXT_ROUND' });
     expect((await secondRound).state.myHand).toHaveLength(10);
     host.disconnect();
     guest.disconnect();
