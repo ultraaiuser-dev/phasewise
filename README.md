@@ -1,5 +1,7 @@
 # Phasewise
 
+Playcrew is the multiplayer game platform. Its lobby currently offers Phasewise.
+
 A browser-based multiplayer card game inspired by Phase 10. Join with a five-letter
 room code, practice offline with bots, or take the playable guided tour. No accounts
 are required. The server owns online rules and private hands.
@@ -61,6 +63,15 @@ Playwright (`npx playwright install chromium`). See the verification guide for
 crowded-table screenshots and the complete practice driver.
 
 ## Hosting
+
+For Vercel, import the repository root as a project. The included `vercel.json`
+builds the static frontend and supports room links. Set `VITE_SERVER_URL` to the
+Render service URL for Production and Preview, or use the checked-in
+`packages/client/.env.production` default. Keep the persistent game server on Render.
+Connect the repository to both services for automatic deployments on pushes.
+Choose the frontend address under the Vercel project’s Domains settings. Add that
+HTTPS origin to Render’s `ALLOWED_ORIGINS`, then redeploy the server. See the
+[deployment guide](docs/deployment.md) for the full setup and verification steps.
 
 The current Sites frontend uses the existing persistent Render backend. To package
 it, run `npm run build:site` after building shared code. The Site identity is retained

@@ -10,7 +10,7 @@ test("rapid Create clicks send one room request", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Your Name", { exact: true }).fill("Fast clicks");
   await page
-    .getByRole("button", { name: "Create Multiplayer Room" })
+    .getByRole("button", { name: "Create Lobby" })
     .evaluate((button) => {
       (button as HTMLButtonElement).click();
       (button as HTMLButtonElement).click();
@@ -39,12 +39,14 @@ test("landing preferences persist and layout responds to viewport until overridd
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Theme", { exact: true }).selectOption("playful");
   await page
     .getByRole("group", { name: "Table layout" })
     .getByRole("button", { name: "Table", exact: true })
     .click();
   await page.reload();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByLabel("Theme", { exact: true })).toHaveValue(
     "playful",
   );

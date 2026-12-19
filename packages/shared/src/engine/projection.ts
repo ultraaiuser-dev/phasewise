@@ -14,6 +14,7 @@ export function projectStateForPlayer(state: GameState, playerId: string): Clien
     return {
       id: p.id,
       name: p.name,
+      avatar: p.avatar,
       seatIndex: p.seatIndex,
       phase: p.phase,
       phaseCompletedThisRound: p.phaseCompletedThisRound,

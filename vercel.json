@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm ci",
   "buildCommand": "npm run build -w packages/shared && npm run build -w packages/client",
   "outputDirectory": "packages/client/dist",
   "rewrites": [

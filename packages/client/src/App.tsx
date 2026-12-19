@@ -29,11 +29,6 @@ export const App = () => {
         .match(/^\/r\/([A-Za-z0-9]{5})\/?$/)?.[1]
         .toUpperCase() || "",
   );
-  const [suggest, setSuggest] = useState(
-    () =>
-      preferences.get("pw_tour_suggested") !== "true" &&
-      preferences.get("pw_tour_completed") !== "true",
-  );
   useEffect(() => {
     document.documentElement.className = s.theme;
   }, [s.theme]);
@@ -118,7 +113,6 @@ export const App = () => {
     };
   }, []);
   const startTour = () => {
-    setSuggest(false);
     preferences.set("pw_tour_suggested", "true");
     s.startTutorial();
   };
@@ -142,24 +136,7 @@ export const App = () => {
               onOpenTutorial={startTour}
               onOpenRules={() => s.setRulesOpen(true)}
             />
-            {suggest && (
-              <aside className="onboarding-tip panel">
-                <div>
-                  <strong>New here?</strong>
-                  <p>Learn on a real table in the 2-minute tour.</p>
-                </div>
-                <button onClick={startTour}>Take the tour</button>
-                <button
-                  aria-label="Dismiss tour suggestion"
-                  onClick={() => {
-                    setSuggest(false);
-                    preferences.set("pw_tour_suggested", "true");
-                  }}
-                >
-                  ×
-                </button>
-              </aside>
-            )}
+
           </>
         ))}
       {s.mode === "lobby" && <LobbyView />}

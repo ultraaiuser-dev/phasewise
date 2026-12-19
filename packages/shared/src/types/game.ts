@@ -1,6 +1,7 @@
 import { Card, Meld } from './cards.js';
 
 export interface GameSettings {
+  selectedGame?: 'phasewise' | null;
   allowRunWildMove?: boolean; // Missing in existing state means the original rules.
   shortGame: boolean; // Stop after Phase 5
   turnTimerSeconds: 0 | 30 | 60 | 90;
@@ -17,6 +18,7 @@ export interface Player {
   roundScore: number;
   hand: Card[];
   isAway: boolean;
+  avatar?: string;
   isHost: boolean;
   isBot?: boolean;
   skipTurns: number; // If > 0, player loses their next turn
@@ -33,6 +35,7 @@ export interface PublicPlayer {
   roundScore: number;
   cardCount: number;
   isAway: boolean;
+  avatar?: string;
   isHost: boolean;
   isBot?: boolean;
   skipTurns: number;

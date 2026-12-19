@@ -4,6 +4,7 @@ import { CARD_COLORS } from "./cards.js";
 import { ClientGameState } from "./game.js";
 
 export const GameSettingsSchema = z.object({
+  selectedGame: z.literal("phasewise").nullable().optional(),
   allowRunWildMove: z.boolean().optional(),
   shortGame: z.boolean(),
   turnTimerSeconds: z.union([
@@ -17,6 +18,7 @@ export const GameSettingsSchema = z.object({
 export const JoinRoomSchema = z.object({
   roomId: z.string().min(1).max(10).trim().toUpperCase(),
   playerName: z.string().min(1).max(16).trim(),
+  avatar: z.string().regex(/^[0-4]{4}$/).optional(),
   sessionToken: z.string().optional(),
 });
 

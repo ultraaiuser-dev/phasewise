@@ -1,0 +1,671 @@
+.crew {
+  grid-template-columns: minmax(0, 1fr);
+  --edge-crew: #ffffff38;
+  --navy: #25184d;
+  color: #fff;
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    #8552db 0,
+    #5632ab 46%,
+    #321f79 85%,
+    #291961
+  );
+  font-family: Outfit, sans-serif;
+}
+.sky,
+.sky:before,
+.sky:after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.sky svg {
+  position: absolute;
+  color: #cdb8ff;
+  opacity: 0.26;
+}
+.sky:before,
+.sky:after {
+  content: "";
+  background-image:
+    radial-gradient(circle, #eee4ff 1px, transparent 2px),
+    radial-gradient(circle, #c4b2ff 1.5px, transparent 2.5px);
+  background-size:
+    143px 163px,
+    251px 231px;
+  background-position:
+    12px 20px,
+    30px 50px;
+  opacity: 0.36;
+}
+.sky:after {
+  transform: rotate(25deg);
+  opacity: 0.19;
+}
+.crew button,
+.crew header,
+.crew-actions,
+.crew nav,
+.chosen,
+.crew-player,
+.crew-settings label,
+.crew-player small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.crew button {
+  font-weight: 700;
+  transition:
+    transform 0.14s,
+    background 0.14s;
+}
+.crew button:enabled:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+}
+.crew button:enabled:active {
+  transform: translateY(2px);
+}
+.crew :focus-visible {
+  outline: 3px solid #ffeb86;
+  outline-offset: 3px;
+}
+.crew-tools {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+}
+.crew-tools button,
+.crew-close,
+.picker button,
+.shuffle,
+.peek > .back,
+.peek > .forward {
+  border-radius: 50%;
+  background: #39227899;
+  border: 2px solid #ffffff66;
+  box-shadow: 0 4px 0 #24145270;
+  width: 48px;
+  height: 48px;
+}
+.home-body,
+.lobby-body {
+  width: min(100%, 1060px);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 24px 16px;
+  position: relative;
+  pointer-events: none;
+}
+.home-body > *,
+.lobby-body > * {
+  pointer-events: auto;
+}
+.crew-brand {
+  position: relative;
+  display: inline-block;
+  font-size: clamp(62px, min(10vw, 11vh), 110px);
+  line-height: 1.12;
+  letter-spacing: -0.07em;
+  font-weight: 900;
+  transform: rotate(-4deg) skewX(-7deg);
+  color: #ffdc55;
+  -webkit-text-stroke: 0.085em #261549;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.075em #271552,
+    0 0.12em #190e404d;
+  padding-right: 0.05em;
+}
+.crew-brand span {
+  color: #fff;
+}
+.crew-brand svg {
+  width: 0.43em;
+  position: absolute;
+  right: -0.36em;
+  top: -0.05em;
+  transform: skewX(7deg);
+}
+.maker {
+  min-width: 0;
+  position: relative;
+  height: clamp(286px, 50dvh, 506px);
+  aspect-ratio: 1.27;
+  max-width: 100%;
+  margin: 18px 0 14px;
+  display: grid;
+  place-items: center;
+}
+.halo {
+  position: absolute;
+  height: 89%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, #bea7ff, #995ee5);
+  box-shadow:
+    0 0 0 8px #e8d9ff1c,
+    0 0 0 10px #fff3,
+    0 24px 60px #33177855;
+}
+.halo:before,
+.halo:after {
+  position: absolute;
+  content: "✦";
+  font-size: 2.6rem;
+  color: #fff2a6;
+  top: 19%;
+  left: 7%;
+}
+.halo:after {
+  left: auto;
+  right: 7%;
+  top: 65%;
+  font-size: 1.8rem;
+}
+.maker > .portrait {
+  position: absolute;
+  height: 94%;
+  width: 100%;
+  filter: drop-shadow(0 8px 0 #3e1e763d);
+}
+.picker {
+  position: absolute;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transform: translateY(-50%);
+}
+.picker button {
+  background: #5631ac;
+  border: 2px solid #c4a8ff;
+  width: clamp(44px, 6.6vh, 58px);
+  height: clamp(44px, 6.6vh, 58px);
+}
+.picker button:hover,
+.crew-tools button:hover {
+  background: #8355e2;
+}
+.picker button svg {
+  stroke-width: 3.5;
+  width: 26px;
+  height: 26px;
+}
+.picker span {
+  position: absolute;
+  right: calc(100% + 15px);
+  color: #eee6ff;
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.maker .shuffle {
+  position: absolute;
+  right: 13%;
+  bottom: 1%;
+  background: #fff9ee;
+  border: 3px solid #2a1757;
+  width: 56px;
+  height: 56px;
+  box-shadow: 0 4px #2a1757;
+  transform: rotate(9deg);
+}
+.crew-name,
+.crew-box input:not([type="checkbox"]),
+.roster input {
+  position: relative;
+  width: min(100%, 350px);
+  background: #2f196d99;
+  border: 2px solid #b999f3;
+  border-radius: 18px;
+  color: white;
+  box-shadow: inset 0 3px 3px #1e0c4133;
+}
+.crew-name input,
+.crew-box input:not([type="checkbox"]),
+.roster input {
+  width: 100%;
+  text-align: center;
+  padding: 12px 42px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  background: transparent;
+  border-radius: 16px;
+}
+.crew input::placeholder {
+  color: #d4c3fb;
+}
+.crew-name svg {
+  position: absolute;
+  right: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #d9c9ff;
+  pointer-events: none;
+}
+.crew-actions {
+  width: min(100%, 478px);
+  gap: 18px;
+  margin-top: 22px;
+}
+.crew .crew-btn {
+  flex: 1;
+  background: #5ae6d3;
+  color: #201642;
+  border: 3px solid #25164f;
+  border-radius: 19px;
+  box-shadow:
+    inset 0 4px #ffffff66,
+    0 6px #25164f;
+  font-size: clamp(17px, 2.3vw, 22px);
+  font-weight: 900;
+  min-height: 64px;
+  letter-spacing: -0.025em;
+}
+.crew .sun {
+  background: #ffda50;
+}
+.crew-btn svg {
+  stroke-width: 3;
+}
+.crew nav {
+  gap: 24px;
+  margin-top: 19px;
+}
+.crew nav button {
+  font-size: 14px;
+  color: #e0d3ff;
+  font-weight: 600;
+}
+.crew nav svg {
+  width: 17px;
+}
+.crew-error {
+  margin-top: 8px;
+  font-weight: 600;
+  color: #fff0ab;
+}
+.crew-shade {
+  position: fixed;
+  inset: 0;
+  background: #150735b8;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.crew-box,
+.roster,
+.games {
+  background: #32216cee;
+  border: 2px solid var(--edge-crew);
+  border-radius: 26px;
+  box-shadow: 0 10px 0 #26135477;
+  padding: 26px;
+}
+.crew-box,
+.crew-box form {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 400px);
+  position: relative;
+}
+.crew-box {
+  max-height: 90dvh;
+  overflow: auto;
+  --muted: #ded3ff;
+  --surface2: #4d3298;
+  --ink: white;
+}
+.crew-box .crew-close {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 44px;
+  height: 44px;
+}
+.crew h2 {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+.crew-box form input {
+  margin-top: 10px;
+}
+.bot-count {
+  display: flex;
+  gap: 6px;
+}
+.bot-count button,
+.invite-button,
+.crew-settings select {
+  background: #503892;
+  border-radius: 12px;
+  padding: 0 12px;
+}
+.bot-count button[aria-pressed="true"] {
+  color: #200d43;
+  background: #ffda50;
+}
+.crew input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #6decd8;
+  vertical-align: middle;
+}
+.lobby-body header {
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 36px;
+}
+.lobby-body header .crew-brand {
+  font-size: 54px;
+}
+.lobby-body header strong {
+  font-size: 18px;
+}
+.lobby-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  gap: 20px;
+}
+.roster,
+.games {
+  min-width: 0;
+  text-align: center;
+}
+.roster h2 {
+  color: #ffda50;
+  letter-spacing: 0.15em;
+  font-size: 38px;
+  user-select: all;
+}
+.roster > small {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #d6c5ff;
+  font-weight: bold;
+}
+.roster h3 {
+  border-top: 1px solid var(--edge-crew);
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  font-weight: bold;
+  padding: 20px 0 12px;
+  margin-top: 22px;
+}
+.roster h3 span,
+.crew-player small {
+  color: #d7c8ff;
+}
+.invite-button {
+  margin: 12px auto;
+  font-size: 14px;
+}
+.crew-player {
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 58px;
+  text-align: left;
+}
+.crew-player b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew-player button,
+.crew-player > svg:last-child {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.crew-player .portrait {
+  width: 46px;
+  flex-shrink: 0;
+  background: #b29afa;
+  border-radius: 100%;
+}
+.games {
+  padding: 24px 0 30px;
+}
+.peek {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2.32;
+  margin: 18px 0 10px;
+}
+.peek .slide {
+  position: absolute;
+  top: 3%;
+  width: 70%;
+  height: 94%;
+  border-radius: 20px;
+  border: 3px solid #ffdf58;
+  overflow: hidden;
+  background: #543aa0;
+  transition:
+    left 0.28s,
+    scale 0.28s;
+  box-shadow: 0 5px 0 #1e104e;
+}
+.slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.peek .pos1 {
+  left: 15%;
+}
+.peek .pos0,
+.peek .pos2 {
+  opacity: 0.6;
+  scale: 0.86;
+  border-color: #baa4ef;
+}
+.peek .pos0 {
+  left: -55%;
+}
+.peek .pos2 {
+  left: 85%;
+}
+.soon {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  font-size: 22px;
+  background: repeating-linear-gradient(
+    120deg,
+    #593aa6 0 24px,
+    #533699 24px 48px
+  );
+}
+.peek .back,
+.peek .forward {
+  position: absolute;
+  top: calc(50% - 24px);
+  background: #311e6c;
+  left: 5%;
+}
+.peek .forward {
+  left: auto;
+  right: 5%;
+}
+.chosen {
+  color: #90f6dd;
+  font-weight: 700;
+}
+.crew .return-game {
+  margin: auto;
+  text-decoration: underline;
+}
+.crew-settings {
+  margin: 16px auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 16px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.crew-settings label {
+  min-height: 44px;
+}
+.crew-settings select {
+  min-height: 38px;
+}
+.games .crew-btn {
+  width: 75%;
+  margin: 12px auto 0;
+  font-size: 20px;
+}
+@media (max-width: 850px) {
+  .picker span {
+    right: auto;
+    left: 0;
+    top: 100%;
+    width: 48px;
+    text-align: center;
+    font-size: 11px;
+  }
+  .maker {
+    height: clamp(300px, 48dvh, 440px);
+    width: min(100%, 520px);
+  }
+  .lobby-grid {
+    grid-template-columns: 1fr;
+    max-width: 550px;
+  }
+  .lobby-body header {
+    max-width: 550px;
+    margin-bottom: 20px;
+  }
+  .lobby-body header .crew-brand {
+    font-size: 34px;
+  }
+  .lobby-body header strong,
+  .lobby-body header button {
+    font-size: 13px;
+  }
+  .lobby-body header svg {
+    width: 16px;
+  }
+  .roster {
+    padding: 14px 18px;
+  }
+  .roster h3 {
+    margin-top: 8px;
+    padding: 10px 0 4px;
+  }
+  .crew-player {
+    min-height: 48px;
+  }
+  .crew-player .portrait {
+    width: 40px;
+  }
+}
+@media (max-width: 560px) {
+  .sky svg {
+    opacity: 0.14;
+    max-width: 40px;
+  }
+  .crew-tools {
+    top: 9px;
+    right: 9px;
+    z-index: 2;
+  }
+  .crew-tools button {
+    width: 44px;
+    height: 44px;
+  }
+  .home-body {
+    padding: 20px 12px;
+  }
+  .crew-brand {
+    font-size: min(15vw, 68px);
+  }
+  .maker {
+    margin: 25px 0 20px;
+  }
+  .halo {
+    height: auto;
+    width: 73%;
+  }
+  .picker button {
+    width: 44px;
+    height: 44px;
+  }
+  .picker span {
+    font-size: 10px;
+    line-height: 12px;
+    width: 46px;
+    top: 106%;
+  }
+  .maker .shuffle {
+    width: 46px;
+    height: 46px;
+  }
+  .crew-actions {
+    gap: 9px;
+    margin-top: 15px;
+  }
+  .crew .crew-btn {
+    min-height: 55px;
+    gap: 5px;
+    font-size: 17px;
+    border-radius: 15px;
+  }
+  .crew-btn svg {
+    width: 19px;
+  }
+  .crew nav {
+    gap: 13px;
+    margin-top: 15px;
+  }
+  .crew nav button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .crew nav svg {
+    width: 14px;
+  }
+  .crew-name {
+    width: 85%;
+  }
+  .crew-name input {
+    font-size: 17px;
+  }
+  .peek .back {
+    left: 1%;
+  }
+  .peek .forward {
+    right: 1%;
+  }
+  .peek .slide {
+    border-radius: 13px;
+  }
+  .crew h2 {
+    font-size: 22px;
+  }
+  .crew .roster h2 {
+    font-size: 30px;
+  }
+  .lobby-body {
+    padding: 16px 10px;
+  }
+}

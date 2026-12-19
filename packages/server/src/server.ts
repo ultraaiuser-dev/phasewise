@@ -137,6 +137,7 @@ export function createServer(options: { clientDirectory?: string } = {}) {
           sessionToken,
           socket,
           clientIp,
+          parsed.data.avatar,
         );
 
         if (!res.success) {

@@ -147,6 +147,7 @@ export class RoomManager {
     sessionToken: string | undefined,
     socket: Socket<ClientToServerEvents, ServerToClientEvents>,
     clientIp: string,
+    avatar?: string,
   ): Promise<{
     success: boolean;
     error?: string;
@@ -154,7 +155,7 @@ export class RoomManager {
     sessionToken?: string;
   }> {
     return this.queue.run(roomId, () =>
-      this.joinRoomUnlocked(roomId, playerName, sessionToken, socket, clientIp),
+      this.joinRoomUnlocked(roomId, playerName, sessionToken, socket, clientIp, avatar),
     );
   }
 
@@ -164,6 +165,7 @@ export class RoomManager {
     sessionToken: string | undefined,
     socket: Socket<ClientToServerEvents, ServerToClientEvents>,
     clientIp: string,
+    avatar?: string,
   ): Promise<{
     success: boolean;
     error?: string;
@@ -192,6 +194,7 @@ export class RoomManager {
       );
 
       if (player) {
+        if (avatar && room.state.status === "lobby") player.avatar = avatar;
         // Restore seat
         player.isAway = false;
         room.state.version += 1;
@@ -259,6 +262,7 @@ export class RoomManager {
       hand: [],
       isAway: false,
       isHost: false,
+      avatar,
       skipTurns: 0,
     };
 
@@ -359,6 +363,9 @@ export class RoomManager {
       return { success: false, error: "Room not found." };
     }
 
+    if (action.type === "START_GAME" && room.state.settings.selectedGame === null) {
+      return {success:false,error:"Choose a game before starting."};
+    }
     const previousTurnPlayerId = room.state.currentTurnPlayerId;
     const previousRound = room.state.roundNumber;
 

@@ -1,0 +1,7 @@
+.openai
+coverage
+outputs
+test-results
+playwright-report
+docs/screenshots
+*.log

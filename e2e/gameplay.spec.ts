@@ -11,7 +11,7 @@ test.describe("Phasewise E2E Tests", () => {
 
     // Alice creates room
     await page1.fill("input#player-name-input", "Alice");
-    await page1.click('button:has-text("Create Multiplayer Room")');
+    await page1.click('button:has-text("Create Lobby")');
 
     // Wait for Lobby view and get Room Code
     await page1.waitForSelector("text=Game Lobby");
@@ -24,7 +24,7 @@ test.describe("Phasewise E2E Tests", () => {
     const page2 = await context2.newPage();
     await page2.goto("/");
     await page2.fill("input#player-name-input", "Bob");
-    await page2.click('button:has-text("Join with Room Code")');
+    await page2.click('button:has-text("Join Lobby")');
     await page2.fill('input[placeholder="5-letter code"]', roomCode!);
     await page2.getByRole("button", { name: "Join", exact: true }).click();
 
@@ -33,7 +33,7 @@ test.describe("Phasewise E2E Tests", () => {
     const page3 = await context3.newPage();
     await page3.goto("/");
     await page3.fill("input#player-name-input", "Charlie");
-    await page3.click('button:has-text("Join with Room Code")');
+    await page3.click('button:has-text("Join Lobby")');
     await page3.fill('input[placeholder="5-letter code"]', roomCode!);
     await page3.getByRole("button", { name: "Join", exact: true }).click();
 
@@ -41,6 +41,13 @@ test.describe("Phasewise E2E Tests", () => {
     await expect(page1.locator("text=Bob").first()).toBeVisible();
     await expect(page1.locator("text=Charlie").first()).toBeVisible();
 
+    await expect(page2.getByRole("button", { name: "Start Game" })).toHaveCount(
+      0,
+    );
+    await page1.getByRole("button", { name: "Deselect Phasewise" }).click();
+    await expect(page2.getByText("No game selected")).toBeVisible();
+    await page1.getByRole("button", { name: "Select Phasewise" }).click();
+    await expect(page2.getByText(/Phasewise selected/)).toBeVisible();
     // Alice starts the game
     const startButton = page1.locator('button:has-text("Start Game")');
     await expect(startButton).toBeEnabled();
@@ -126,9 +133,7 @@ test.describe("Phasewise E2E Tests", () => {
     await page.goto("/");
 
     // Check title
-    await expect(
-      page.getByRole("heading", { name: "Phasewise" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Playcrew" })).toBeVisible();
 
     // Practice vs Bots button
     await page.click('button:has-text("Practice vs Bots")');

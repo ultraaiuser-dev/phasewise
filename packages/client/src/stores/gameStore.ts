@@ -43,6 +43,8 @@ interface GameStore {
   roomRequestPending: boolean;
   connectionError: string | null;
 
+  avatar: string;
+  setAvatar: (avatar: string) => void;
   // Session
   roomId: string;
   playerId: string;
@@ -154,6 +156,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   roomId: preferences.get("pw_room_id") || "",
   playerId: preferences.get("pw_player_id") || "",
   sessionToken: preferences.get("pw_session_token") || "",
+  avatar: /^[0-4]{4}$/.test(preferences.get("crew_avatar")) ? preferences.get("crew_avatar") : "0000",
+  setAvatar: avatar => {preferences.set("crew_avatar", avatar); set({avatar})},
   playerName: preferences.get("pw_player_name") || "",
 
   gameState: null,
@@ -364,7 +368,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       // If we have an existing session, attempt rejoin
       const { roomId, sessionToken, playerName } = get();
       if (roomId && sessionToken) {
-        socket.emit("JOIN_ROOM", { roomId, playerName, sessionToken });
+        socket.emit("JOIN_ROOM", { roomId, playerName, sessionToken, avatar: get().avatar });
       }
     });
 
@@ -447,7 +451,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       set({ roomId, sessionToken, playerId, connecting: false });
 
       // Join via socket
-      get().socket?.emit("JOIN_ROOM", { roomId, playerName, sessionToken });
+      get().socket?.emit("JOIN_ROOM", { roomId, playerName, sessionToken, avatar: get().avatar });
       return { success: true };
     } catch (err: unknown) {
       set({
@@ -480,7 +484,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const socket = get().socket;
       if (!socket) throw new Error("No connection");
       const result = await socket.timeout(20000).emitWithAck("JOIN_ROOM", {
-        roomId: cleanRoom, playerName, sessionToken: get().sessionToken || undefined,
+        roomId: cleanRoom, playerName, avatar: get().avatar, sessionToken: get().sessionToken || undefined,
       });
       return result.success ? { success: true } : { success: false, error: result.error };
     } catch {

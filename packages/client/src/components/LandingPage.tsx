@@ -5,17 +5,20 @@ import {
 import { preferences } from "../stores/preferences.js";
 import React, { useState } from "react";
 import { useGameStore } from "../stores/gameStore.js";
-import { GAME_TITLE } from "@phasewise/shared";
 import {
-  Play,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
   Users,
-  Bot,
+  Settings,
   BookOpen,
-  Sparkles,
+  Bot,
+  Pencil,
+  X,
   HelpCircle,
-  ArrowRight,
 } from "lucide-react";
-
+import { Crew, Brand } from "./Crew.js";
+import { Portrait, Cube, features } from "./Portrait.js";
 interface LandingPageProps {
   onOpenTutorial: () => void;
   onOpenRules: () => void;
@@ -79,186 +82,223 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     startPracticeGame(name, practiceBots, practiceShortGame);
   };
 
+  const { avatar, setAvatar } = useGameStore();
+  const [options, setOptions] = useState(false);
+  const cycle = (i: number, step: number) =>
+    setAvatar(
+      [...avatar]
+        .map((n, k) => (i === k ? (Number(n) + step + 5) % 5 : n))
+        .join(""),
+    );
+  const randomize = () =>
+    setAvatar(
+      ((Number.parseInt(avatar, 5) + 1 + Math.floor(Math.random() * 624)) % 625)
+        .toString(5)
+        .padStart(4, "0"),
+    );
+  const dialog = showJoinInput || options || showPracticeConfig;
+  const close = () => {
+    setOptions(false);
+    setShowJoinInput(false);
+    setShowPracticeConfig(false);
+    setErrorMsg(null);
+  };
   return (
-    <div className="min-h-screen flex flex-col justify-between items-center p-4 py-8">
-      {/* Top Bar with rules button */}
-      <div className="w-full max-w-4xl flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center font-black text-slate-950 font-mono shadow-md">
-            PW
-          </div>
-          <span className="font-bold text-lg pw-ink tracking-tight">
-            {GAME_TITLE}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onOpenRules}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl pw-raised hover:pw-raised pw-muted border pw-border transition"
-          >
-            <HelpCircle className="w-4 h-4 text-amber-400" /> Rules
-          </button>
-          <button
-            onClick={onOpenTutorial}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition"
-          >
-            <BookOpen className="w-4 h-4" /> How to Play · 2-minute tour
-          </button>
-        </div>
+    <Crew>
+      <div className="crew-tools">
+        <button
+          title="Settings"
+          aria-label="Settings"
+          onClick={() => setOptions(true)}
+        >
+          <Settings />
+        </button>
       </div>
-
-      {/* Hero Content */}
-      <div className="w-full max-w-md my-auto py-6">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-black text-amber-400 tracking-tight drop-shadow-md mb-2">
-            {GAME_TITLE}
-          </h1>
-          <p className="text-sm sm:text-base pw-muted max-w-xs mx-auto leading-relaxed">
-            Multiplayer rummy-style 10 phases game. Play instantly in browser
-            with friends or learn with bots!
-          </p>
-        </div>
-
-        {/* Input Card */}
-        <div className="pw-surface backdrop-blur-md border pw-border rounded-3xl p-6 shadow-2xl space-y-4">
-          <LayoutSelector />
-          <ThemeSelector />
-          <div>
-            <label
-              htmlFor="player-name-input"
-              className="block text-xs font-bold uppercase tracking-wider pw-muted mb-1.5"
+      <div className="home-body">
+        <Brand />
+        <section className="maker" aria-label="Customize your character">
+          <div className="halo" />
+          <Portrait code={avatar} />
+          {features.map(([label], i) => (
+            <div
+              className="picker"
+              key={label}
+              style={{ top: 17 + i * 21 + "%" }}
             >
-              Your Name
-            </label>
-            <input
-              id="player-name-input"
-              type="text"
-              maxLength={16}
-              placeholder="e.g. Alex"
-              value={playerName}
-              onChange={(e) => setPlayerName(e.target.value)}
-              className="w-full px-4 py-3 pw-canvas border pw-border rounded-xl pw-ink placeholder:pw-muted focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm font-semibold transition"
-            />
-          </div>
-
-          {(errorMsg || connectionError) && (
-            <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-xl font-medium">
-              {errorMsg || connectionError}
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div className="space-y-2.5 pt-2">
-            <button
-              onClick={handleCreate}
-              disabled={connecting}
-              className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black rounded-xl text-sm sm:text-base shadow-xl transition flex items-center justify-center gap-2"
-            >
-              <Users className="w-5 h-5" />
-              {connecting ? "Creating Room..." : "Create Multiplayer Room"}
-            </button>
-
-            {!showJoinInput ? (
               <button
-                onClick={() => setShowJoinInput(true)}
-                className="w-full py-3 pw-raised hover:pw-raised pw-ink font-bold rounded-xl text-sm border pw-border transition"
+                onClick={() => cycle(i, -1)}
+                aria-label={"Previous " + label}
               >
-                Join with Room Code
+                <ChevronLeft />
               </button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  maxLength={5}
-                  placeholder="5-letter code"
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  className="flex-1 px-4 py-3 pw-canvas border pw-border rounded-xl pw-ink uppercase font-mono tracking-widest placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:pw-muted focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm font-bold text-center"
-                />
-                <button
-                  onClick={handleJoin}
-                  disabled={connecting}
-                  className="px-5 py-3 pw-raised hover:pw-raised text-amber-400 font-bold rounded-xl text-sm border pw-border transition flex items-center gap-1"
-                >
-                  Join <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Divider */}
-          <div className="relative flex py-2 items-center">
-            <div className="flex-grow border-t pw-border"></div>
-            <span className="flex-shrink mx-3 text-xs pw-muted font-mono">
-              OR
-            </span>
-            <div className="flex-grow border-t pw-border"></div>
-          </div>
-
-          {/* Practice vs Bots */}
-          {!showPracticeConfig ? (
-            <button
-              onClick={() => setShowPracticeConfig(true)}
-              className="w-full py-3 pw-raised hover:pw-raised text-emerald-400 font-bold rounded-xl text-sm border border-emerald-500/20 transition flex items-center justify-center gap-2"
-            >
-              <Bot className="w-4 h-4" /> Practice vs Bots (Offline)
+              <span>{label}</span>
+              <button onClick={() => cycle(i, 1)} aria-label={"Next " + label}>
+                <ChevronRight />
+              </button>
+            </div>
+          ))}
+          <button
+            className="shuffle"
+            title="Randomize character"
+            aria-label="Randomize character"
+            onClick={randomize}
+          >
+            <Cube />
+          </button>
+        </section>
+        <div className="crew-name">
+          <input
+            id="player-name-input"
+            aria-label="Your Name"
+            placeholder="Your name"
+            maxLength={16}
+            value={playerName}
+            onChange={(e) => {
+              setPlayerName(e.target.value);
+              setErrorMsg(null);
+            }}
+            autoComplete="nickname"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !connecting) void handleCreate();
+            }}
+          />
+          <Pencil size={18} />
+        </div>
+        {!dialog && (errorMsg || connectionError) && (
+          <p className="crew-error" role="alert">
+            {errorMsg || connectionError}
+          </p>
+        )}
+        <div className="crew-actions">
+          <button
+            className="crew-btn"
+            disabled={connecting}
+            onClick={() => {
+              if (!playerName.trim()) {
+                document.getElementById("player-name-input")?.focus();
+                setErrorMsg("Enter your name to join a lobby.");
+                return;
+              }
+              setErrorMsg(null);
+              setShowJoinInput(true);
+            }}
+          >
+            <Users />
+            Join Lobby
+          </button>
+          <button
+            className="crew-btn sun"
+            onClick={handleCreate}
+            disabled={connecting}
+          >
+            <Plus />
+            {connecting ? "Connecting…" : "Create Lobby"}
+          </button>
+        </div>
+        <nav>
+          <button onClick={() => setShowPracticeConfig(true)}>
+            <Bot />
+            Practice vs Bots
+          </button>
+          <button onClick={onOpenTutorial}>
+            <BookOpen />
+            How to Play
+          </button>
+          <button onClick={onOpenRules}>
+            <HelpCircle />
+            Rules
+          </button>
+        </nav>
+      </div>
+      {dialog && (
+        <div
+          className="crew-shade"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") close();
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) close();
+          }}
+        >
+          <section
+            className="crew-box"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="crew-title"
+          >
+            <button aria-label="Close" className="crew-close" onClick={close}>
+              <X />
             </button>
-          ) : (
-            <div className="pw-canvas p-3.5 rounded-2xl border pw-border space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="pw-muted font-semibold">Number of Bots:</span>
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 5].map((cnt) => (
+            <h2 id="crew-title">
+              {showJoinInput
+                ? "Join Lobby"
+                : options
+                  ? "Table settings"
+                  : "Practice Phasewise"}
+            </h2>
+            {showJoinInput ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleJoin();
+                }}
+              >
+                <label>
+                  Lobby code
+                  <input
+                    aria-label="Lobby code"
+                    placeholder="5-letter code"
+                    maxLength={5}
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                    required
+                    minLength={5}
+                  />
+                </label>
+                {(errorMsg || connectionError) && (
+                  <p role="alert" className="crew-error">
+                    {errorMsg || connectionError}
+                  </p>
+                )}
+                <button className="crew-btn sun" disabled={connecting}>
+                  {connecting ? "Joining…" : "Join"}
+                </button>
+              </form>
+            ) : options ? (
+              <>
+                <LayoutSelector />
+                <ThemeSelector />
+              </>
+            ) : (
+              <>
+                <strong>Number of Bots</strong>
+                <div className="bot-count">
+                  {[1, 2, 3, 4, 5].map((n) => (
                     <button
-                      key={cnt}
-                      onClick={() => setPracticeBots(cnt)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition ${
-                        practiceBots === cnt
-                          ? "bg-emerald-500 text-slate-950"
-                          : "pw-raised pw-muted hover:pw-raised"
-                      }`}
+                      key={n}
+                      aria-pressed={practiceBots === n}
+                      onClick={() => setPracticeBots(n)}
                     >
-                      {cnt}
+                      {n}
                     </button>
                   ))}
                 </div>
-              </div>
-
-              <div className="flex items-center justify-between text-xs">
-                <span className="pw-muted font-semibold">
-                  Short Game (5 Phases):
-                </span>
-                <input
-                  type="checkbox"
-                  checked={practiceShortGame}
-                  onChange={(e) => setPracticeShortGame(e.target.checked)}
-                  className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
-                />
-              </div>
-
-              <button
-                onClick={handlePracticeStart}
-                className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2"
-              >
-                <Play className="w-4 h-4 fill-current" /> Start Practice Game
-              </button>
-            </div>
-          )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={practiceShortGame}
+                    onChange={(e) => setPracticeShortGame(e.target.checked)}
+                  />{" "}
+                  Short Game (5 Phases)
+                </label>
+                <button className="crew-btn sun" onClick={handlePracticeStart}>
+                  Start Practice Game
+                </button>
+              </>
+            )}
+          </section>
         </div>
-      </div>
-
-      {/* Footer */}
-      <div className="text-center text-xs pw-muted space-y-1">
-        <div>
-          Open source multiplayer card game. No accounts, no installs, no
-          tracking.
-        </div>
-        <div className="text-[11px] pw-muted">
-          Rules based on a well-known rummy-style card game. Not affiliated with
-          Mattel.
-        </div>
-      </div>
-    </div>
+      )}
+    </Crew>
   );
 };
